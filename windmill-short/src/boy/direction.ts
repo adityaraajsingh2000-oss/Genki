@@ -190,7 +190,7 @@ export function direct(f: number, s: Stage, cam: THREE.PerspectiveCamera) {
     else if (id === "blades") camera(cam, f, [[t0 - 6, [-2.6, TH + 0.6, 3.3], [-0.5, TH + 1.4, -0.4], 50], [t1 + 6, [-1.3, TH + 1.9, 3.6], [-0.3, TH + 1.5, -0.4], 50]], { focus: hub });
     else if (id === "faster") { A.boy.group.visible = false; P.bulb.visible = false; show.pop(); held.pop(); camera(cam, f, [[t0 - 6, [-0.1, TH + 1.3, 2.6], [-0.1, TH + 1.55, -0.6], 46], [t1 + 6, [wx + 0.35, TH + 1.95, 1.35], [wx, TH + 1.72, -0.7], 44]], { focus: [wx, TH + 1.6, -0.75] }); }
     else if (id === "shake") camera(cam, f, [[t0 - 6, [2.6, 0.5, 7.2], [0, 3.9, 0.2], 58], [t1 + 6, [1.2, 0.7, 7.9], [0, 4.2, 0.2], 58]], { focus: [0, 4, 0.8], roll: 0.03, blur: 0.5 });
-    else if (id === "flick") camera(cam, f, [[t0 - 6, [0.35, TH + 0.95, 2.5], [0.52, TH + 1.12, 0.4], 42], [t1 + 6, [0.62, TH + 1.15, 1.55], [0.58, TH + 1.17, 0.45], 42]], { focus: F });
+    else if (id === "flick") camera(cam, f, [[t0 - 6, [0.3, TH + 0.95, 2.95], [0.46, TH + 1.02, 0.4], 42], [t1 + 6, [0.5, TH + 1.1, 2.25], [0.46, TH + 1.07, 0.45], 42]], { focus: F });
     else camera(cam, f, [[t0 - 6, [0.7, TH + 1.15, 2.1], [0.5, TH + 1.2, 0.4], 44], [t1 + 4, [2.0, 3.6, 12.2], [0, 3.8, 0.6], 48]], { focus: [0.4, TH, 0.6], push: 0.0003, blur: 0.8 });
   } else if (id === "ride" || id === "legs" || id === "light" || id === "swap") {
     // The everyday version: his own bike at night. Then the legs come off and the wind gets the job.
