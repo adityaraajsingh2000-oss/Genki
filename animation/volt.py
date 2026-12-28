@@ -2,8 +2,21 @@
 # Same bone names as lib/hero.py so every pose tool keeps working; the library file itself is untouched.
 import hero as H, toonlib as T, bpy, bmesh, math, random, numpy as np
 from mathutils import Vector as V, Matrix, noise as N
-ss=H._sstep; HZ=1.795; HS=(.545,.565,.60)          # head centre height, head scale (library head has R=.30)
+ss=H._sstep; HZ=1.785; HS=(.510,.530,.558)          # head centre height, head scale (library head has R=.30)
 H.HAND_SCALE=1.36
+K=1.30; H.EYE_U=.102; H.ANGRY_CUT*=K; _es=H._ell_r; _l0,_b0=H._lid_line,H._brow_line          # bigger, readable eyes / brows (judge note)
+_e0=H._eye_states
+def _eyes():
+    H._ell_r=lambda hw,hh,top=None,bot=None,n=2.:_es(hw*K,hh*K,top,(bot[0]*K,bot[1]) if bot else None,n)
+    try: return _e0()
+    finally: H._ell_r=_es
+H._eye_states=_eyes
+def _lid(st):
+    if st=='angry': return [(u,H.ANGRY_CUT+H.ANGRY_SLOPE*u+.003) for u in np.linspace(-.044,.056,20)],.0115
+    c,w=_l0(st); return [(u*K,v*K) for u,v in c],w*1.15
+H._lid_line=_lid
+def _brow(st): c,w=_b0(st); return [(u*1.04,v+(.020 if st!='angry' else .016)) for u,v in c],w*1.12
+H._brow_line=_brow
 H._wrist=lambda sx:V((sx*.318,-.012,.955))
 H._INFL={"hips":(.17,.12,.11),"spine":(.16,.11,.12),"chest":(.19,.12,.15),"neck":(.06,.06,.07),"head":(.2,.2,.2),"shoulder":(.07,)*3,"upper_arm":(.055,)*3,"forearm":(.045,)*3,"hand":(.04,)*3,"thigh":(.095,)*3,"shin":(.065,)*3,"foot":(.05,)*3}
 def table():
@@ -139,7 +152,7 @@ def build():
     # hood lying on the shoulders + drawstrings
     b=bmesh.new(); pts=[(.082,-.115,1.485),(.128,-.045,1.555),(.120,.055,1.605),(0,.105,1.615),(-.120,.055,1.605),(-.128,-.045,1.555),(-.082,-.115,1.485)]
     H.loft(b,pts,[(0,.014,.016),(.08,.028,.026),(.18,.040,.036),(.32,.046,.042),(.46,.040,.036),(.56,.028,.026),(.65,.014,.016)],n=60,segs=22,hint=(0,0,1),round_start=.02,round_end=.02)
-    H.loft(b,[(0,.10,1.625),(0,.150,1.56),(0,.165,1.47),(0,.150,1.40)],[(0,.09,.04),(.08,.125,.046),(.16,.110,.040),(.24,.045,.022)],n=30,segs=30,hint=(1,0,0),round_end=.05,round_start=.02)
+    H.loft(b,[(0,.10,1.625),(0,.150,1.56),(0,.165,1.47),(0,.150,1.40)],[(0,.09,.04),(.08,.130,.066),(.16,.112,.060),(.24,.050,.030)],n=30,segs=30,hint=(1,0,0),round_end=.05,round_start=.02)
     hd=H._mesh_obj('V_Hood',b,col); H._remesh(hd,.007,8); H.apply_weights(hd,['chest'],np.ones((len(hd.data.vertices),1))); H.deform_with(hd,rig); T.finish(hd,'V_Hood',M['jacket'],(0,0,0),(0,0,0),.0065,True,0,rig); H._open_shell_outline(hd); C['hood']=hd
     b=bmesh.new()
     for sx in (1,-1): H.tube(b,H.resample([(sx*.080,-.132,1.485),(sx*.084,-.150,1.43),(sx*.080,-.153,1.345)],14),.0045,8); H.tube(b,[(sx*.080,-.153,1.350),(sx*.080,-.153,1.322)],.0068,8)
@@ -155,7 +168,8 @@ def build():
             try: pb.faces.new([vs[i] for i in t])
             except ValueError: pass
         q=H._mesh_obj('V_'+k,pb,col); q.data.materials.append(M['bolt']); H.transfer_weights(q,H.make_src(C[on])); H.deform_with(q,rig); C[k]=q
-    ln=[]
+    sd=bmesh.new(); H.tube(sd,[(-.196,-.035,1.015),(-.200,-.035,.90)],.0065,8); hdl=bmesh.new(); H.loft(hdl,[(-.194,-.035,1.005),(-.190,-.035,1.05),(-.186,-.035,1.105)],[(0,.013,.013),(.05,.018,.018),(.1,.015,.015)],n=12,segs=12,round_end=.02)   # screwdriver tucked in the waistband
+    for n_,b_,m_ in (('V_Screw',sd,M['band']),('V_ScrewH',hdl,M['lining'])): q=H._mesh_obj(n_,b_,col); H.apply_weights(q,['hips'],np.ones((len(q.data.vertices),1))); H.deform_with(q,rig); T.finish(q,n_,m_,(0,0,0),(0,0,0),.004,True,0,rig)
     H._line_defs=lambda s:[[(s*.052,-.03,1.64),(s*.036,-.05,1.60),(s*.014,-.062,1.565)],[(s*.016,-.07,1.545),(s*.06,-.08,1.55),(s*.10,-.07,1.548)]]
     lo=H.build_lines(bb,col,M); H.transfer_weights(lo,src); H.deform_with(lo,rig)
     hands={s:H.build_hand(sx,rig,col,M) for s,sx in (('L',1),('R',-1))}
@@ -163,15 +177,27 @@ def build():
         g=H._hand_geo(sx); Pp=g['P']; hs=H.HAND_SCALE; b=bmesh.new(); H.loft(b,[Pp(0,0,-.006),Pp(.002,.001,.02),Pp(0,0,.050)],[(0,.030*hs,.024*hs),(.03*hs,.0375*hs,.0235*hs),(.056*hs,.0400*hs,.0225*hs)],n=12,segs=28,hint=g['A'],expo=2.6); bmesh.ops.recalc_face_normals(b,faces=b.faces); q=H._mesh_obj('V_Palm.'+s,b,col); T.finish(q,q.name,M['wrap'],(0,0,0),(0,0,0),.004,True,0,None); H.bone_parent(q,rig,'hand.'+s)
     shoes={s:shoe(sx,rig,col,M) for s,sx in (('L',1),('R',-1))}
     b=bmesh.new(); bmesh.ops.create_uvsphere(b,u_segments=80,v_segments=48,radius=.30); head=H._mesh_obj('Hero_Head',b,col); T.finish(head,'Hero_Head',M['skin'],(0,0,HZ),(0,0,0),.0105,True,0,None); head.scale=HS; face=H.build_face(head,col,M)
+    for ob,q in ((face['mouth'],1.55),):
+        c=H._proj(0,-.084,0)
+        def big(co):
+            d=co-c; r=co.length; return V((c.x+d.x*q,c.y,c.z+d.z*q*.92)).normalized()*r
+        for v in ob.data.vertices: v.co=big(v.co)
+        for kb in ob.data.shape_keys.key_blocks:
+            for d in kb.data: d.co=big(d.co)
     # ears + a hint of a nose
     b=bmesh.new()
     for sx in (1,-1): H.loft(b,[(sx*.275,.035,-.10),(sx*.318,.045,-.02),(sx*.312,.055,.075)],[(0,.018,.030),(.09,.024,.050),(.18,.014,.032)],n=16,segs=18,hint=(1,0,0),round_start=.05,round_end=.05)
     bmesh.ops.recalc_face_normals(b,faces=b.faces); ear=H._mesh_obj('V_Ears',b,col); T.finish(ear,'V_Ears',M['skin'],(0,0,0),(0,0,0),.009,True,0,head)
     ns=H._face_obj('V_Nose',H._ribbon_pts([(.004,-.012),(.013,-.030),(.015,-.040),(.004,-.046)],[.002,.0052,.0060,.002]),H._ribbon_topo(4),None,.0035,M['skin_line'],head,col)
-    hr=hair(col,M)
-    for o in hr: o.parent=head
-    hero=dict(root=root,rig=rig,head=head,body=body,face=face,hands=hands,cuffs={},ankle_cuffs={},shoes=shoes,clothes=C,sash_knot=[],antenna=None,headband=[],tails={},lines=lo,collection=col,materials=M,expressions=('neutral',)+H.EXPRESSIONS,hair=hr)
-    H._build_v7(hero); hero['_warp']=lambda:[warp_obj(o) for o in [head]+[c for c in head.children if c.type=='MESH' and c not in hr and c!=ear]]
+    import vhair; hr=vhair.calm(col,M); hs=vhair.superh(col,M)
+    for o in hr+hs: o.parent=head
+    for o in hs: o.hide_render=True
+    hero=dict(root=root,rig=rig,head=head,body=body,face=face,hands=hands,cuffs={},ankle_cuffs={},shoes=shoes,clothes=C,sash_knot=[],antenna=None,headband=[],tails={},lines=lo,collection=col,materials=M,expressions=('neutral',)+H.EXPRESSIONS,hair=hr,hair_super=hs)
+    H._build_v7(hero); hero['_warp']=lambda:[warp_obj(o) for o in [head]+[c for c in head.children if c.type=='MESH' and c not in hr+hs and c!=ear]]
     return hero
 def seal(hero):      # call after every extra face decal exists: jaw warp, then pin the head to its bone
     hero['_warp'](); H.bone_parent(hero['head'],hero['rig'],'head')
+
+def power(hero,on):  # swap between the everyday and the electric look
+    for o in hero['hair']: o.hide_render=on
+    for o in hero['hair_super']: o.hide_render=not on

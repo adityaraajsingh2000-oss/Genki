@@ -9,7 +9,7 @@ V=Vector
 def _lf(nt,threshold,soft):      # no cast shadows in this film: skip the (slow) received-shadow branch
     geo=nt.nodes.new('ShaderNodeNewGeometry'); key=T._scene_vec(nt,'key_dir',T.KEY_DIR); nl=T._vm(nt,'DOT_PRODUCT',geo.outputs['Normal'],key).outputs['Value']
     c=(threshold-T.AMBIENT)/T._KEY_GAIN; k=soft/T._KEY_GAIN; return T._maprange(nt,nl,c-k,c+k)
-T._light_factor=_lf
+_LF0=T._light_factor; T._light_factor=_lf
 def link(o): bpy.context.scene.collection.objects.link(o); return o
 def img(p,data=False):
     i=bpy.data.images.load(TEX+p); i.colorspace_settings.name='Non-Color' if data else 'sRGB'; return i
@@ -286,7 +286,7 @@ class Hero:
                 _,f,sg=n[:-2].split('_'); a={'1':88,'2':100} if f!='thumb' else {'1':35,'2':55}; bas[n]=Quaternion((1,0,0),math.radians(a[sg]*p['fi'+sd])); M[n]=A@bas[n].to_matrix().to_4x4(); continue
             bas[n]=Quaternion(); M[n]=A
         dz=p['dz']
-        if ground: dz+=.075-min(M['shin.'+x].translation.z+(M['shin.'+x].to_3x3()@V((0,s.rig.data.bones['shin.'+x].length,0))).z-.07*abs(math.sin(math.radians(p['ft'+x]))) for x in 'LR')
+        if ground: dz+=getattr(s,'ank',.075)-min(M['shin.'+x].translation.z+(M['shin.'+x].to_3x3()@V((0,s.rig.data.bones['shin.'+x].length,0))).z-.07*abs(math.sin(math.radians(p['ft'+x]))) for x in 'LR')
         s.M=M; s.dz=dz; return bas,dz
     def set(s,p,loc,rot,ground=True):
         """loc = world position of the point on the ground below the hero; rot = yaw degrees or quaternion"""
