@@ -1,3 +1,4 @@
 node_modules
 out
 assets/mix.wav
+__pycache__

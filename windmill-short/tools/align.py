@@ -1,7 +1,7 @@
-import json,re,numpy as np,soundfile as sf
+import sys,json,re,numpy as np,soundfile as sf
 from scipy.signal import resample_poly
 from pocketsphinx import Decoder,get_model_path
-a,sr=sf.read('am_fenrir.wav'); segs=json.load(open('am_fenrir.wav.json'))
+a,sr=sf.read(sys.argv[1]); segs=json.load(open(sys.argv[1]+'.json'))
 d=Decoder(samprate=16000,lm=None,loglevel='FATAL')
 out=[]
 for s,e,t in segs:
@@ -13,5 +13,5 @@ for s,e,t in segs:
     r=[(re.sub(r'\(\d+\)','',z.word),z.start_frame/100-.1,z.end_frame/100-.1) for z in d.seg() if not z.word.startswith('<') and not z.word.startswith('[')]
     if [q[0] for q in r]!=norm: print('BAD',t,r)
     out+=[dict(w=w,s=round(s+max(0,q[1]),3),e=round(s+q[2],3)) for w,q in zip(raw,r)]
-json.dump(out,open('/home/user/Genki/windmill-short/src/words.json','w'),indent=0)
+json.dump(out,open(sys.argv[2],'w'),indent=0)
 print(len(out),out[-1]); print(' '.join(f"{o['w']}@{o['s']:.1f}" for o in out))

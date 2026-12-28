@@ -6,14 +6,14 @@ import { look, mat, INKC, tone } from "./kit";
 import { Pen, blobPts, headBlob, faceFront, hatOn, hatBehind, thickAngle, mul, SH_CLOTH, SH_SKIN, type Outfit, type Expr, type Blob } from "./toon";
 export type V2 = [number, number];
 export type Pose = {
-  face?: Expr; look?: number; facing?: -1 | 0 | 1; lid?: number; headTilt?: number; headDrop?: number; lean?: number; roll?: number; lift?: number; crouch?: number; sx?: number; sy?: number;
+  face?: Expr; look?: number; facing?: -1 | 0 | 1; lid?: number; headTilt?: number; headDrop?: number; lean?: number; roll?: number; lift?: number; crouch?: number; sx?: number; sy?: number; /** leg length multiplier (cartoon stretch, e.g. to reach pedals) */ legs?: number;
   /** hand targets relative to the chest (metres, + = screen right / up) */ L?: V2; R?: V2; bendL?: number; bendR?: number;
   /** foot targets relative to the origin */ fL?: V2; fR?: V2;
 };
 const LIGHT = (-120 * Math.PI) / 180;
 const greyCanvas = (g: CanvasRenderingContext2D, w: number, h: number) => { if (!look.gray || typeof document === "undefined") return; const d = g.getImageData(0, 0, w, h), p = d.data; for (let i = 0; i < p.length; i += 4) { const l = 0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2]; p[i] = p[i + 1] = p[i + 2] = l; } g.putImageData(d, 0, 0); };
 const tex = (c: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-export type ActorOpts = Outfit & { h: number; seed: number; beard?: string; badge?: string; strap?: string };
+export type ActorOpts = Outfit & { h: number; seed: number; beard?: string; badge?: string; strap?: string; /** kid proportions: 3 heads tall */ kid?: boolean; /** elbows swing outwards when a hand goes up, so arms never cross the face */ elbowsOut?: boolean };
 const S = 512, HA = 118; // head texture: 512 px, head half width 118 px
 
 export class Actor {
@@ -24,7 +24,7 @@ export class Actor {
   private mats: THREE.MeshBasicMaterial[] = []; private shadow: THREE.Mesh;
   HH: number; tl: number; ll: number; al: number; beardLen = 0;
   constructor(public o: ActorOpts) {
-    const HH = this.HH = o.h / 3.5; this.tl = 1.1 * HH; this.ll = 1.4 * HH; this.al = 0.62 * HH;
+    const HH = this.HH = o.h / (o.kid ? 2.95 : 3.5); this.tl = (o.kid ? 1.02 : 1.1) * HH; this.ll = (o.kid ? 0.93 : 1.4) * HH; this.al = 0.62 * HH;
     const B = headBlob(o.seed, HA), pxm = HH / (2 * B.b);
     this.head = new THREE.Mesh(new THREE.PlaneGeometry(S * pxm, S * pxm), this.bm(this.faceTex("neutral", 0, 0, 0)));
     this.head.position.set(0, HH / 2 + (300 - 256) * pxm, 0.05); // head centre is at y = 300 px
@@ -62,7 +62,7 @@ export class Actor {
     const o = this.o, [c, g] = makeCanvas(S, S), p = new Pen(g), H = headBlob(o.seed, HA, facing), W = 2 * HA, th = thickAngle(LIGHT), ow = 0.05 * W, skin = o.skin ?? "#fdf8f2";
     hatBehind(p, o, H, 256, 300, LIGHT, th, ow, false);
     const hp = blobPts(256, 300, H); p.shadedFill(hp, skin, mul(skin, SH_SKIN), LIGHT, HA); p.inkRing(hp, ow, th);
-    g.fillStyle = "rgba(255,255,255,0.9)"; g.beginPath(); g.ellipse(186, 236, 20, 9, -0.7, 0, 7); g.fill();
+    g.fillStyle = o.skin ? "rgba(255,235,210,0.45)" : "rgba(255,255,255,0.9)"; g.beginPath(); g.ellipse(186, 236, 20, 9, -0.7, 0, 7); g.fill();
     if (o.beard || this.beardLen) { const col = o.beard ?? "#6b4a30", L = 24 + 110 * this.beardLen, bp: V2[] = [[150, 326], [170, 372 + L * 0.35], [214, 400 + L * 0.8], [256, 404 + L], [298, 400 + L * 0.8], [342, 372 + L * 0.35], [362, 326], [336, 352], [300, 368], [256, 364], [212, 368], [176, 352]]; p.poly(bp, col, 8); }
     hatOn(p, o, hp, H, 256, 300, LIGHT, o.seed, facing, false, null);
     faceFront(p, 256, 300, W, e, facing, lk, lid, !!o.hat && !["hair", "cap", "bonnet"].includes(o.hat), skin, o.moustache, o.build === "stout");
@@ -89,10 +89,11 @@ export class Actor {
     const hl = p.L ?? [-D[0], sy + D[1] - 0.6 * HH], hr = p.R ?? [D[0], sy + D[1] - 0.6 * HH]; void 0;
     const cy = 0.6 * HH; // chest reference height above the hips
     const L: V2 = p.L ? [p.L[0], p.L[1] + cy] : [-D[0], sy + D[1]], R: V2 = p.R ? [p.R[0], p.R[1] + cy] : [D[0], sy + D[1]]; void hl; void hr;
-    const eL = this.ik("L", [-sh, sy], L, this.al, p.bendL ?? -1), eR = this.ik("R", [sh, sy], R, this.al, p.bendR ?? 1);
+    const out = (t: V2) => { if (!this.o.elbowsOut) return 1; const dy = (t[1] - sy) / (Math.hypot(t[0], t[1] - sy) || 1), q = Math.max(0, Math.min(1, (dy + 0.95) / 0.45)); return 1 - 2 * q * q * (3 - 2 * q); };
+    const eL = this.ik("L", [-sh, sy], L, this.al, p.bendL ?? -out(L)), eR = this.ik("R", [sh, sy], R, this.al, p.bendR ?? out(R));
     this.handL.position.set(eL[0], eL[1], 0.11); this.handR.position.set(eR[0], eR[1], 0.11);
     const fl = p.fL ?? [-0.2 * HH, 0], fr = p.fR ?? [0.2 * HH, 0], ft = 0.045 * HH;
-    const a = this.ik("fL", [-0.14 * HH, hip], [fl[0], fl[1] + ft], this.ll / 2, -1), b = this.ik("fR", [0.14 * HH, hip], [fr[0], fr[1] + ft], this.ll / 2, 1);
+    const a = this.ik("fL", [-0.14 * HH, hip], [fl[0], fl[1] + ft], (this.ll / 2) * (p.legs ?? 1), p.legs ? 1 : -1), b = this.ik("fR", [0.14 * HH, hip], [fr[0], fr[1] + ft], (this.ll / 2) * (p.legs ?? 1), 1);
     [a, b].forEach((e, i) => { const f = this.feet[i]; f.position.set(e[0] + f.userData.s * 0.06 * HH, e[1], 0); });
   }
   /** walk cycle feet: phase from distance travelled, stride in metres */

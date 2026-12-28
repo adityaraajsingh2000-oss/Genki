@@ -3,7 +3,7 @@ from kokoro_onnx import Kokoro
 V='node_modules/kokoro-js/voices/'
 np.savez('voices.npz',**{os.path.basename(f)[:-4]:np.fromfile(f,np.float32).reshape(-1,1,256) for f in glob.glob(V+'?m_*.bin')})
 k=Kokoro('k.onnx','voices.npz')
-txt=open('/home/user/Genki/windmill-short/audio/script.txt').read()
+txt=open(sys.argv[4]).read()
 voice,speed,out=sys.argv[1],float(sys.argv[2]),sys.argv[3]
 paras=[p.strip() for p in txt.split('\n\n') if p.strip()]
 def trim(a,sr,th=.012):
