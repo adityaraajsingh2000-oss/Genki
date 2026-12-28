@@ -1,11 +1,17 @@
 # What If You Were Struck by Lightning Every Day for 10 Years?
-**Version 3: one power only.** Hero: Volt. One narrator who says "you".
+**Version 5: long version, with why it chose him, one power only.** Hero: Volt. One narrator who says "you".
 
 **His one power: he holds lightning.**
 - It goes in. It stays in. When he lets it out, it's gone for good.
 - He is **not** super strong, super fast or bulletproof. Without the charge he's an ordinary guy.
 - Everything he does is that one power: toasters work, lights glow, metal obeys, and at the end he rides the bolt up and lets it all go.
+- The spill: small amounts leak out for years, into toasters, lamps and wires. **This is what saves him at the end.**
 - The price: when he feels something, it leaks. So he can't touch anyone.
+
+**How he gets struck every day**
+- Ren was struck daily for nine years, on the spot by her door. She got scared and let it go. The lightning has been waiting on that spot for someone new.
+- She sent parcels up the hill to find that person. Volt is the only one who carried his to the door. At 4:44 he stood on the spot, and it moved to him.
+- Since then he is the easiest path to the ground, wherever he goes. It comes at 4:44 because that's when it first found him.
 
 **The secret rule**
 - Viewers know early that he was struck every day.
@@ -18,7 +24,7 @@
 
 ---
 
-## 0. Cold open (35 s)
+## 0. Cold open (0:46)
 *Night. A meteor hangs over the street. Everyone runs one way. One guy walks the other way with a bowl of noodles.*
 
 > In four minutes, that rock lands on eleven million people.
@@ -33,8 +39,8 @@
 
 **TITLE. Counter: STRIKES: 0000**
 
-## 1. Late (1:20)
-> You're nineteen. You deliver parcels. Your record is eleven in one hour, and nobody has ever asked.
+## 1. Late (0:52)
+> You're nineteen. You deliver parcels. You have never missed a day. Not once. Nobody has ever noticed.
 > Last stop: a weather station on a mountain with no road.
 > You knock. 4:44 in the afternoon. Blue sky. Not one cloud.
 
@@ -48,7 +54,7 @@
 *Volt: "How did you..." She closes the door.*
 **Counter: 0001**
 
-## 2. 4:44 (1:30)
+## 2. 4:44 (1:31)
 > The next day, 4:44, it hits you again. In your kitchen.
 > Day three, you hide in a cave. It comes into the cave. It turns a corner.
 > Day four, you stand next to a much taller man holding a golf club. It picks you.
@@ -62,7 +68,18 @@
 
 **Counter: 0010**
 
-## 3. Low iron (1:00)
+### Running away
+> You do try running. Of course you do.
+> Day fourteen, you wear a rubber suit. You look like a sad penguin. It works perfectly. It hits you through the zip.
+> Day twenty, you go underwater. It comes in after you. Eleven fish retire.
+> Day thirty-one, you get on a plane. At 4:43, you stand up and apologise to everyone on board.
+> The captain comes on the speaker. "Ladies and gentlemen, we appear to be fully charged."
+> You land four hours early.
+> That's when you stop asking how to get away from it. And you start asking why it never misses.
+
+**Counter: 0031**
+
+## 3. Low iron (0:41)
 *A cardiologist's office. Eleven sensors on Volt's chest.*
 
 > You try a doctor first. A good one. Thirty years, two books.
@@ -75,7 +92,7 @@
 > She writes one word on her pad. Then she turns it around, so you can see it.
 > "Spinach."
 
-## 4. The cake (1:10)
+## 4. The cake (2:10)
 > Here's what nobody tells you. It doesn't switch off.
 > Phones die in your hand. Dogs cross the road. Streetlights say hello.
 > When you're calm, you can hold it. When you feel something, you can't.
@@ -94,7 +111,25 @@
 
 **Counter: 0212**
 
-## 5. Toasters, maybe radios (4:30)
+### What the mountain is for
+> Oma Ren has one lesson. It takes eight years.
+> She gives you a light bulb. "Light it," she says. You touch it. It explodes.
+> She has a box. There are nine hundred bulbs in the box.
+> "Smaller," she says.
+> By the first winter, they stop exploding. By the second, they glow. By the third, you can hold one all night, and it never flickers.
+> Except on one day a year.
+
+*A letter on the table. A child's handwriting. The bulb in his hand gets brighter.*
+
+> Your sister writes on every birthday. She's eight. She lost a tooth. She's nine. She hates maths. She's ten, and she asks if you still have that cold.
+> You write back every time. You never post them.
+> One night you ask Ren what all this is for.
+> She looks at the sky a little too long. "Your tea's getting cold," she says.
+> In year eight she packs your bag for you. "You can hold it now. Go and be around people."
+> "What if I hurt somebody?"
+> "Then you'll have been close to somebody," she says. "Bus leaves at six."
+
+## 5. Toasters, maybe radios (4:17)
 **Hard cut. Counter: 2,921.** *Eight years later. A tiny shop in a loud city.*
 
 > Eight years. Nobody asks where you were. You say "north".
@@ -115,6 +150,15 @@
 
 *FLASHBACK, 8 seconds. Year two. A bolt hits. He holds it for one second and it bursts out of him. Next day, two seconds. Next day, three.*
 
+### Pim's wall
+> Pim has a notebook. Pim calls it evidence.
+> Page one. The toaster man never charges his phone. He hasn't got a phone.
+> Page two. Pigeons won't sit on his roof. They sit on every other roof. They look at his roof.
+> Page three. Every day, at 4:44, he goes upstairs. There's one bang. He comes down with his hair standing up, and he says it was the pipes.
+> "Which pipes?" says Pim.
+> You say the loud ones.
+> Pim writes that down.
+
 ### The inspector
 > In March, a man from the power company visits. He has a clipboard and no friends.
 > Your building has used no electricity for two years. It is also the only warm one on the street.
@@ -125,6 +169,19 @@
 *FLASHBACK. Year four. Ren pours tea during a storm. He holds a bolt in one shaking hand. "What leaks out is the spill," she says. "The rest never left."*
 *Volt: "The rest of what?" She drinks her tea.*
 
+### The blackout
+> In January the whole district goes dark. Ice on the lines. Four hours, they say.
+> You like it, actually. It's quiet. Then you look across the road.
+> The children's hospital is dark too. The backup starts. The backup stops.
+> You've never let any of it out on purpose. You don't know if it comes back.
+> You go down to the basement. You find the thickest cable. You hold it like you'd hold a bird.
+
+*Floor by floor, the hospital lights up. His hands shake. A nurse upstairs stops running, and breathes.*
+
+> Nine minutes. Then the city comes back, and you let go.
+> Something in your chest is a little bit lighter. It never fills up again.
+> The next morning, the power company gets a thank you cake.
+
 ### The elevator
 > Then there's the Thursday you don't talk about.
 > Eleventh floor. Seven people and Brick. The cable goes.
@@ -134,6 +191,7 @@
 
 *Total silence. His palm on the rail. He isn't pulling. He turns the whole shaft into one giant magnet. The elevator slows, and stops one inch above the ground. Ding.*
 
+> You carry on standing there for a while. Nobody in the lift knows why the doors opened.
 > The news comes. Brick tells them he braced it.
 > You walk home. You let out a whole year of storms to do that. You'll never get it back.
 > There's a small hand on your shoulder. It's wearing a rubber glove.
@@ -143,7 +201,7 @@
 
 **Counter: 3,649**
 
-## 6. Tuesday (1:30)
+## 6. Tuesday (1:43)
 > Monday, 4:44. Strike three thousand, six hundred and fifty.
 > Tuesday, 4:44. You're on the roof. You close your eyes.
 > Nothing.
@@ -156,7 +214,19 @@
 > His scientist scans you. The scanner says ERROR. He writes down: "Civilian. Confused."
 > They give you a blanket. And a bowl of noodles.
 
-## 7. You're late (1:20)
+### Everybody leaves
+> Your landlord goes first. He slides the rent bill under your door on the way.
+> The buses fill up. The bridge fills up. Someone is carrying a fish tank. Someone is carrying a door.
+> And Brick is still here. He's got an old man under one arm and a wheelchair under the other. It's his sixth trip.
+> He sees you. He puts them down.
+> "I didn't brace it," he says. "The lift. I was crying. I just wanted you to know that."
+> You tell him you're not sure who did.
+> He looks at your hands for a second. "Yeah," he says. "Me neither." And he goes back for a seventh.
+> Pim won't get on the bus. Pim is holding the notebook.
+> "Page forty," says Pim. "It hits him every day. So where does it all go?"
+> You open your mouth. And you realise you've never once asked that.
+
+## 7. You're late (0:56)
 *Volt walks against the crowd with the bowl. The cold open again, but now we understand it. At the end of the street, someone is walking toward him: Oma Ren. Same boots.*
 
 > She's wearing the boots. She's never told you why they were your size.
@@ -167,16 +237,19 @@
 > And you finally get it.
 > The sky was never trying to kill you.
 > It was loading you.
+> "Why me?" you ask.
+> "I sent out nine hundred parcels," she says. "Nine hundred people left them at the bottom of the hill."
+> "It didn't need someone strong. It needed someone who turns up every day."
 
-**The counter finishes at last. STRIKES: 3,650 / STORED: 3,285**
+**The counter finishes at last. STRIKES: 3,650 / STORED: 3,255**
 
-> Three hundred and sixty-five short. Seven people and Brick.
+> Three hundred and ninety-five short. One hospital. Seven people. And Brick.
 > "Is it enough?" you ask her. She doesn't know. Nobody's ever got this far.
 
 *One bead of sweat. Then the grin.*
 Volt: "Hold my noodles."
 
-## 8. The punch (1:20)
+## 8. The punch (2:10)
 *Almost no words. He runs. The wraps burn off. His hair lifts and turns to light. Every bulb in the city dims, then leans toward him. He tucks.*
 
 > Lightning takes the easiest path. For ten years, that was down.
@@ -190,10 +263,40 @@ Volt: "Hold my noodles."
 
 > The question is how long you've been holding it.
 
-## 9. Cake (1:20)
+### Not enough
+*Slow motion. His fist is inside the rock. The counter runs backwards: 3,255... 2,000... 900...*
+
+> Year one goes. The cave. The golfer. The fish.
+> Year four goes. The bulbs. The letters.
+> Year eight. Year nine. Yesterday.
+> Zero.
+> And the rock is cracked right through the middle. And it's still coming.
+
+*Silence. His hair goes dark. He is an ordinary guy, very high up.*
+
+> Oma Ren told you something once, and you thought it was about tea.
+> What leaks out is the spill.
+> Ten years of it. In every lamp you walked under. In every wire. In four thousand toasters, at four dollars each.
+> You never lost it. You left it with people.
+
+*Far below, one toaster clicks on in a dark kitchen. Then a street. Then the hospital, floor by floor. Three hundred and ninety-five small lights leave the city and climb toward him.*
+
+*Pim is on the roof, holding up a light bulb.*
+
+**Counter: STORED: 0395**
+
+*He looks at his fist. It's glowing. He laughs. White.*
+
+## 9. Cake (1:19)
 *Morning. Warm sparks drift down like snow. His hair is flat and ordinary again.*
 
 > It's gone. All of it. You hold a phone. It works. You've got forty-one missed calls. They're all from the landlord.
+> Brick is outside the shop. The whole street is. Nobody knows what to say.
+> Then a woman holds up a toaster. "It's stopped working," she says.
+> You touch it. Nothing happens.
+> You look at it for a moment. And you take out the screwdriver. You have absolutely no idea what you're doing.
+> She waits. They all wait. It takes you two hours. It burns the toast.
+> She pays you four dollars. It's the first one you've ever really fixed.
 > You go to a house you haven't been to in ten years.
 > You knock.
 
@@ -220,4 +323,5 @@ Volt: "Hold my noodles."
 | Ren was a stock mentor | She is the one who failed before him |
 | The last spark undid his sacrifice | The spark goes to Pim, so his loss stays real |
 | Too many powers | One power: he holds lightning. Every scene now runs on it |
+| The ending needed doubt | His stored lightning runs out, and ten years of spill comes back to him from the city |
 | Few comic situations | Doctor, grip test, inspector, general |
