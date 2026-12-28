@@ -2,68 +2,94 @@
 # plate = the empty set, rendered once with real shadows; fg = people / meteor on transparent film
 import sys,time,json,inspect; sys.path.insert(0,'/root/w/proj/demo'); from street import *
 from bpy_extras.object_utils import world_to_camera_view as w2c
-FPS=24; N=dict(A=132,B=108,C=100,D=174,E=100,F=90)
+FPS=24; N=dict(A=138,B=106,C=84,D=108,E=174,F=96,G=100); WV,WC=.85,1.02   # Volt's calm pace (m/s) and stride (m per cycle)
 A1,A2=.4405,.4212
 def leg(f,u):
     d=max(.1,min(math.hypot(f,u),(A1+A2)*.998)); a=math.atan2(f,-u); c=(A1**2+d*d-A2**2)/(2*A1*d); th=a+math.acos(max(-1,min(1,c))); kx,ky=A1*math.sin(th),-A1*math.cos(th); k=d/max(1e-6,math.hypot(f,u)); return (math.sin(th),-math.cos(th)),((f*k-kx)/A2,(u*k-ky)/A2)
 ARM=dict(uaL=D(.10,.30,-1),faL=D(1,-.30,.30),fiL=.55)
-def walk(ph,cyc=1.2,bowl=True,**k):
+def walk(ph,cyc=WC,bowl=True,**k):
     """relaxed walk: stance foot travels back at exactly body speed (no sliding), heel strike, toe-off, hip sway"""
-    o={}; du=.60; ST=cyc*du; F0=.42*ST; w2=4*math.pi*ph; hip=.925+.018*math.cos(w2-1.25)
+    o={}; du=.60; ST=cyc*du; F0=.42*ST; w2=4*math.pi*ph; hip=.9475+.0105*math.cos(4*math.pi*(ph-.252))
     for sd,off,sx in (('L',0,1),('R',.5,-1)):
         q=(ph+off)%1.
         if q<du: u=q/du; f=F0-ST*u; r=max(0,(u-.58)/.42); pit=-16*(1-min(1,u/.16))+34*r**1.4; h=.105+.075*r**1.5+.012*(1-min(1,u/.16))
         else: u=(q-du)/(1-du); e=u*u*(3-2*u); f=F0-ST+ST*e; pit=34*(1-u)**1.2-16*u**2+12*math.sin(math.pi*u)*(1-u); h=.180*(1-u)+.117*u+.075*math.sin(math.pi*u)
         a,b=leg(f,h-hip); o['th'+sd]=D(a[0],.075*sx,a[1]); o['sh'+sd]=D(b[0],.02*sx,b[1]); o['ft'+sd]=pit
-        b=math.radians(24*-math.cos(2*math.pi*(q-.03))+2); e=b+math.radians(20+10*max(0,math.sin(b)*3)); o['ua'+sd]=D(math.sin(b),.24*sx,-math.cos(b)); o['fa'+sd]=D(math.sin(e),.02*sx,-math.cos(e))
+        b=math.radians(14*-math.cos(2*math.pi*(q-.03))+2); e=b+math.radians(20+10*max(0,math.sin(b)*3)); o['ua'+sd]=D(math.sin(b),.24*sx,-math.cos(b)); o['fa'+sd]=D(math.sin(e),.02*sx,-math.cos(e))
     w=math.cos(2*math.pi*(ph-.03)); r=math.sin(2*math.pi*ph)
     if bowl: o.update(uaL=D(.10+.03*w,.30,-1),faL=D(1,-.30,.30-.02*math.cos(w2)),fiL=.55)
-    o.update(hips=(1,2.2*r,-6*w),spine=(1,-1.2*r,3*w),chest=(2,-1.*r,7*w),head=(0,0,-4*w),fiR=.45,dz=hip-.965); o.update(k); return P(**o)
+    o.update(hips=(0,2.0*r,-4.5*w),spine=(1,-1.2*r,3*w),chest=(-1,-1.*r,4.5*w),head=(0,0,-4*w),fiR=.45,dz=hip-.965); o.update(k); return P(**o)
 STAND=P(thL=D(.05,.10,-1),shL=D(-.03,.05,-1),thR=D(-.02,-.10,-1),shR=D(-.06,-.05,-1),uaR=D(.05,-.26,-1),faR=D(.18,-.05,-1),fiR=.4,**ARM)
 _s=inspect.getsource(PP._gait).replace('def _gait','def _rgait').replace('duty = 0.6','duty = 0.38').replace('0.085 * k','0.27 * k').replace('_rx(2)','_rx(9)').replace('_rx(3)','_rx(8)').replace('12 + 22 *','80 + 14 *'); exec(_s,PP.__dict__)
 MP=lambda y:V((0,y,0))+MDIR*900
 SH=sys.argv[1]; mode=sys.argv[2]
 T.reset_scene(); sc=bpy.context.scene; sky_night(); 
-if mode=='plate' and SH!='B': build_street()
-elif mode=='plate': pass
+if mode=='plate': build_street()
+elif SH=='D': build_street()
 cd=bpy.data.cameras.new('c'); cam=link(bpy.data.objects.new('c',cd)); sc.camera=cam; cd.clip_end=6000; cd.clip_start=.05
-KEY=dict(A=(-.75,-.25,.55),B=(-.3,-.8,.5),C=(-.75,-.25,.55),D=(.65,.60,.5),E=(.65,.60,.5),F=(.55,.70,.55))[SH]
-he=bw=met=None; Y0=40.                                              # Volt's mark on the street
-def camset(p,tg,lens,foc=None,fs=None,roll=0.):
-    cam.location=p; cam.rotation_euler=((V(tg)-V(p)).to_track_quat('-Z','Y')@Quaternion((0,0,1),math.radians(roll))).to_euler(); cd.lens=lens; cd.dof.use_dof=foc is not None
-    if foc: cd.dof.focus_distance=foc; cd.dof.aperture_fstop=fs
-def vy(f): return Y0+1.2*f/FPS                        # Volt's walk
-def camera(f,plate=False):
-    if SH=='A': camset((.7,33.,.55),(-.15,45,2.9),24,9,2.4)
-    if SH=='B': camset((0,0,1.6),V((0,0,1.6))+MDIR*10,58)
-    if SH=='C': camset((-.75,Y0-2.6,1.05),(.25,Y0+8,2.35),26,4.2,2.0)
-    if SH=='D': y=vy(f); camset((.55,y+2.35,1.60),(.02,y,1.52),44,2.4,1.5)
-    if SH=='E': b=V((-.262,Y0+.335,1.20)) if bw is None else bw.location; camset(b+V((.20,.62,.24)),b+V((0,0,.055)),50,.70,2.8)
-    if SH=='F': k=ez(f/N['F']); camset((-.42,Y0+lp(1.62,1.42,k),1.62),(.0,Y0,1.74),52,1.6,1.6)
+KEY=dict(A=(-.75,-.25,.55),B=(-.3,-.8,.5),C=(.55,.45,.7),D=(-.75,-.25,.55),E=(.65,.60,.5),F=(.65,.60,.5),G=(.55,.70,.55))[SH]
+he=bw=met=None; Y0=40.; EYE=None
+def vy(f): return Y0+WV*f/FPS
+def camrot(yaw,pitch,roll=0.):      # yaw 0 = looking up the street (+Y), positive = to the right
+    y,p=math.radians(yaw),math.radians(pitch); return V((math.sin(y)*math.cos(p),math.cos(y)*math.cos(p),math.sin(p))).to_track_quat('-Z','Y')@Quaternion((0,0,1),math.radians(roll))
+def look(p,tg,roll=0.): return (V(tg)-V(p)).to_track_quat('-Z','Y')@Quaternion((0,0,1),math.radians(roll))
+MY,MP_=math.degrees(math.atan2(MDIR.x,MDIR.y)),math.degrees(math.asin(MDIR.z))
+def shotcam(f):                     # -> position, rotation, lens, focus distance, f-stop
+    t=f/FPS; T_=N[SH]/FPS
+    if SH=='A': k=ez((t-.95)/1.55); return V((.7,33.,.7)),camrot(lp(MY-1,-1,k),lp(MP_+3,15.5,k),lp(-7,0,k)+1.2*math.sin(t*.9)),lp(30,21.5,k),9.,3.2
+    if SH=='B': k=ez((t-2.30)/.26); w=k*(1-ez((t-2.56)/.2)); z=lp(24,74,k)*(1+.05*w)*(1+.035*max(0,t-2.5)); return V((0,30,17.)),camrot(lp(0,MY,k),lp(21,MP_+.6,k),lp(5,-4,k)),z,300.,8.
+    if SH=='C': return V((2.05,vy(f)+.16,.30)),camrot(-90,0,0),36,2.0,2.2
+    if SH=='D': k=ez(t/3.7); y=vy(f); return V((lp(-.62,-.75,k),y-lp(.95,5.0,k),lp(1.34,.50,k))),camrot(lp(24,5.5,k),lp(-6,15,k),lp(4,-2,k)),lp(30,20,k),lp(1.2,5.1,k),2.6
+    if SH=='E': a=math.radians(lp(30,-24,ez(t/T_)*.75+.25*t/T_)); y=vy(f); r_=lp(2.55,2.2,t/T_); c=V((r_*math.sin(a),y+r_*math.cos(a),lp(1.42,1.66,t/T_))); rt=V((-math.cos(a),math.sin(a),0)); q=V((0,y,1.52))-rt*.30; return c,look(c,q,lp(-3,3,t/T_)),44,r_,1.6
+    if SH=='F': k=t/T_; b=V((-.25,Y0+.33,1.2)) if bw is None else BB+V((0,WV*t,0)); c=b+V((lp(.34,.05,k),.60,lp(.36,.20,k))); return c,look(c,b+V((0,0,.055)),lp(5,-2,k)),50,.70,3.2
+    if SH=='G':
+        y=vy(f); k=ez((t-2.75)/1.15); c=V((-.42,y+1.55,1.60)); q=V((0,y,1.73)); 
+        if EYE is not None: q=q.lerp(EYE,ez((t-2.55)/.75))
+        return c,look(c,q,lp(0,-14,k)),52*(30**(k**1.25)),1.6 if EYE is None else (EYE-c).length,1.8*(30**(k**1.25))
+def camera(f):
+    global CAMQ,CAML
+    p,q,l,foc,fs=shotcam(f); cam.location=p; cam.rotation_euler=q.to_euler(); cd.lens=l; cd.dof.use_dof=True; cd.dof.focus_distance=foc; cd.dof.aperture_fstop=fs; CAMQ,CAML=q,l
+def caminfo(): m=CAMQ.to_matrix(); return dict(R=[list(r) for r in m],f=CAML/36*1920)
+# one big background per shot, wide enough for every pan / tilt / zoom of that shot: (frame for the position, yaw, pitch, focal px, width, height)
+PL=dict(A=(0,0,31,1000,2700,2240),B=(0,1,21,1900,2800,1800),C=(42,-90,0,1920,2700,1160),E=(87,177,0,1250,2700,1100),F=(48,None,None,1500,1500,900),G=(48,None,None,1400,1500,960))
 R_=sc.render; lights(sc); L.render_settings(sc,'preview'); R_.use_compositing=False; sc.eevee.use_overscan=False; sc['key_dir']=tuple(V(KEY).normalized()); T.screen_space_outlines(cam,.55)
 O='/root/w/proj/demo/cold/'
 if mode=='plate':
-    sc.eevee.use_shadows=True; sc.eevee.taa_render_samples=10; R_.resolution_percentage=100; camera(N[SH]-1 if SH=='D' else 0,True); 
-    if SH in 'DEF': cd.dof.focus_distance*=1.; 
-    R_.filepath=O+'plate_%s.png'%SH; t=time.time(); bpy.ops.render.render(write_still=True); print('PLATE',SH,round(time.time()-t),flush=True); sys.exit()
+    F_,yw,pt,fp,w,h=PL[SH]; camera(F_); l0,f0_=cd.lens,cd.dof.aperture_fstop
+    if yw is not None: CAMQ=camrot(yw,pt); cam.rotation_euler=CAMQ.to_euler()
+    R_.resolution_percentage=100; R_.resolution_x,R_.resolution_y=w,h; cd.sensor_fit='HORIZONTAL'; cd.lens=fp*36/w; lw=fp*36/1920; cd.dof.aperture_fstop=max(.05,f0_*cd.lens/l0)
+    sc.eevee.use_shadows=True; sc.eevee.taa_render_samples=10; R_.filepath=O+'p2_%s.png'%SH; t=time.time(); bpy.ops.render.render(write_still=True); json.dump(dict(R=[list(r) for r in CAMQ.to_matrix()],f=fp,w=w,h=h),open(O+'p2_%s.json'%SH,'w')); print('PLATE',SH,round(time.time()-t),flush=True); sys.exit()
 f0,f1,st,pct,smp=[int(x) for x in sys.argv[3:8]]; out=sys.argv[8] if len(sys.argv)>8 else 'fg'
-bpy.data.objects['Dome'].hide_render=True
+bpy.data.objects['Dome'].hide_render=SH!='D'
 he=bw=met=None; crowd=[]
-if SH in 'CDEF':
+if SH in 'CDEFG':
     he=Volt(); bw=bowl(); _ex=he.express
     def snap(name='neutral',amt=1.,grin=0.,blink=0.,look=0.):      # blinks snap shut and open: the half-closed eye shape is ugly
         b=1. if blink>.35 else 0.; _ex(name,amt,grin,b,look)
         for k in ('catch_L','catch_R'): he.h['face'][k].hide_render=b>0
     he.express=snap
-if SH in 'ABC': met=Meteor()
+if SH in 'ABD':
+    met=Meteor()
+    for m in {x for o in [met.rock]+[q[0] for q in met.shell] for x in o.data.materials}:      # far away: tint everything with warm haze
+        nt=m.node_tree
+        for n in [n for n in nt.nodes if n.type=='EMISSION']:
+            c=n.inputs[0]; mx=T.mix_rgba(nt); mx.inputs[0].default_value=.30 if SH!='B' else .22; mx.inputs[7].default_value=T.lin('#ffab7c')
+            if c.links: src=c.links[0].from_socket; nt.links.remove(c.links[0]); nt.links.new(src,mx.inputs[6])
+            else: mx.inputs[6].default_value=c.default_value
+            nt.links.new(mx.outputs[2],c)
 r=random.Random(11)
 def add(n,ys,v,lane,seed0=0):
     for i in range(n):
         p=PP.build_person('fan',seed=seed0+i,sex='mf'[i%2],coat=['jacket','hoodie','tee','jacket'][i%4] if 0 else ['jacket','hoodie'][i%2],expression='surprised'); x=lane(i); crowd.append((p,x,r.uniform(*ys),v*r.uniform(.88,1.12),r.random(),r.uniform(1.05,1.22)))
-if SH=='A': add(30,(38,82),4.2,lambda i:(-1)**i*r.uniform(.5,4.7))
-if SH=='C': add(24,(Y0+3,Y0+50),4.2,lambda i:(-1)**i*r.uniform(1.25,4.4),40)
-if SH=='D': add(9,(Y0+2.5,Y0+22),4.2,lambda i:[-1.5,1.7,-2.4,2.6,-3.4,1.3,3.4,-1.2,2.2][i],80)
-print('build done'); R_.film_transparent=True; R_.image_settings.color_mode='RGBA'; sc.eevee.use_shadows=False; sc.eevee.taa_render_samples=smp; R_.resolution_percentage=pct; os_=O+out+'/'+SH; __import__('os').makedirs(os_,exist_ok=True)
+if SH=='A': add(30,(44,86),4.2,lambda i:(-1)**i*r.uniform(.5,4.7))
+if SH=='C': add(16,(Y0-1,Y0+20),4.4,lambda i:[-1.35,-2.1,-2.9,-1.6,1.12,-3.6][i%6],40)
+if SH=='D': add(24,(Y0+2.6,Y0+48),4.2,lambda i:(-1)**i*r.uniform(1.2,4.4),40)
+if SH=='E': add(12,(Y0-2.5,Y0+24),4.2,lambda i:[-1.6,1.7,-2.4,2.6,-3.4,1.5,3.4,-1.5,2.2,-2.8,1.9,-1.9][i],80)
+cx_=dict(A=.7,D=-.72).get(SH)
+if cx_ is not None: crowd=[(p,(cx_+1.12*(1 if x>cx_ else -1) if abs(x-cx_)<1.12 else x),y,v,q,z) for p,x,y,v,q,z in crowd]      # nobody runs through the lens
+R_.film_transparent=True; R_.image_settings.color_mode='RGBA'; sc.eevee.use_shadows=False; sc.eevee.taa_render_samples=smp
+if SH=='D': R_.film_transparent=False; R_.image_settings.color_mode='RGB'; sc.eevee.use_shadows=True; bpy.data.objects['Light_Sun'].data.shadow_maximum_resolution=.02
+R_.resolution_percentage=pct; os_=O+out+'/'+SH; __import__('os').makedirs(os_,exist_ok=True)
 def bowlset(dz=0.,tilt=0.): bw.location=he.pt('hand.L',1.1)+he.q@V((-.055,-.045,.07+dz)); bw.rotation_euler=(.05+tilt,0,math.pi+.4)
 def pr(p): bpy.context.view_layer.update(); v=w2c(sc,cam,V(p)); return [v.x*1920,(1-v.y)*1080,v.z]
 def shadow(x,y,h=1.75):    # soft ground shadow pointing away from the meteor
@@ -74,24 +100,26 @@ import os
 for f in range(f0,min(f1,N[SH]),st):
     fn=os_+'/%04d.png'%f
     if os.path.exists(fn) and os.path.exists(fn[:-3]+'json'): continue
-    t=f/FPS; camera(f); fx={'sh':[]}
+    t=f/FPS; fx={'sh':[]}
+    if SH in 'CDEFG':                              # Volt first: some cameras follow his hands and eyes
+        y=vy(f); ph=t*WV/WC+.1; w=walk(ph); bl=0.; h=w['head']
+        if SH=='E': lk=ez((t-.5)/.5)*(1-ez((t-1.9)/.5))+ez((t-4.7)/.5)*(1-ez((t-6.3)/.5)); bl=max(max(0,1-abs(t-b)/.09) for b in (.55,2.45,4.75,6.4)); sh_=ez((t-3.0)/.35)*(1-ez((t-4.0)/.4)); w['head']=(h[0]+14*lk,h[1]+4*sh_,h[2]-9*lk); w['spL']=w['spR']=7*sh_
+        if SH=='G': k=ez((t-1.05)/.75); bl=max(max(0,1-abs(t-b)/.09) for b in (.45,1.25)); w['head']=(lp(17,-11,k),0,h[2]*(1-ez((t-2.3)/.4))+lp(-9,2,k))
+        he.express('neutral',blink=bl); he.set(w,(0,y,0),180,ground=False); bowlset()
+        if SH=='F' and f==f0: he.set(walk(.1),(0,Y0,0),180,ground=False); bowlset(); BB=bw.location.copy(); he.set(w,(0,y,0),180,ground=False); bowlset()
+        bpy.context.view_layer.update()
+        if SH=='G': dg=bpy.context.evaluated_depsgraph_get(); eo_=he.h['face']['eye_L'].evaluated_get(dg); EV=[eo_.matrix_world@v.co for v in eo_.data.vertices]; EYE=sum(EV,V())/len(EV)
+    camera(f); bpy.context.view_layer.update(); fx['cam']=caminfo()
     if met:
-        g=(1+.10*t) if SH!='B' else 1+.06*t; base=V(cam.location); d=dict(A=V((-.115,.88,.40)),B=MDIR,C=V((.16,.88,.36)))[SH].normalized(); met.set(base+d*900,d+V((.25,.1,.25)),t,(t*.25,t*.18,.4),scale={'A':8.5,'B':12.,'C':8.5}[SH]*g); fx['met']=pr(base+d*900); fx['metr']=abs(pr(base+d*900+V((7*{'A':8.5,'B':12.,'C':8.5}[SH]*g,0,0)))[0]-fx['met'][0])
-    for p,x,y,v,ph,stp in crowd:
-        yy=y-v*t; p['root'].location=(x,yy,0); hid=(SH in 'AC' and yy<cam.location.y+.35) or (SH=='D' and yy>cam.location.y-.6)
-        if SH=='D' and yy<vy(f)+.55 and yy>vy(f)-.6 and abs(x)<.9: hid=True
+        sc_={'A':4.6,'B':8.2,'D':4.6}[SH]*(1+.03*t); base=V(cam.location); c=base+MDIR*900; met.set(c,V((.55,.35,.78)),t,(t*.22,t*.16,.4),scale=sc_); fx['met']=pr(c); fx['metr']=7*sc_/900*CAML/36*1920
+    for p,x,y_,v,ph,stp in crowd:
+        yy=y_-v*t; p['root'].location=(x,yy,0); cl=cam.location; hid=(SH in 'AD' and yy<cl.y+.5) or (SH=='E' and (V((x,yy,1.2))-V((cl.x,cl.y,1.2))).length<1.0) or (SH=='E' and abs(yy-vy(f))<.75 and abs(x)<1.0)
         for o in p['root'].children_recursive: o.hide_render=hid
         if hid: continue
         A,hd=PP._rgait(p,(ph+v*t/(2*stp))%1,stp,1.5); PP._apply(p,A,hd)
         if SH in 'AC': q=shadow(x,yy); fx['sh']+= [q] if q else []
-    if SH=='C':
-        y=vy(f); he.express('neutral'); he.set(walk(t/1.0+.1),(0,y,0),180,ground=False); bowlset(); q=shadow(0,y,1.95); fx['sh']+=[q] if q else []; fx['hero']=pr((0,y,1.7))
-    if SH=='D':
-        y=vy(f); lk=ez((t-.4)/.3)*(1-ez((t-1.7)/.3))+ez((t-4.6)/.3)*(1-ez((t-6.2)/.3)); bl=max([max(0,1-abs(t-b)/.09) for b in (.42,1.72,3.3,4.62,6.25)]); sh_=ez((t-3.2)/.25)*(1-ez((t-4.1)/.3))
-        he.express('neutral',blink=bl); w=walk(t+.1); h=w['head']; w['head']=(h[0]+16*lk,h[1]+5*sh_,h[2]-9*lk); w['spL']=w['spR']=9*sh_; he.set(w,(0,y,0),180,ground=False); bowlset(); fx['head']=pr(he.pt('head',.6)); fx['bowl']=pr(bw.location)
-    if SH=='E':
-        z=.004*math.sin(t*2.2); j=ez((t-2.4)/.2)*(1-ez((t-2.9)/.4)); p=dict(STAND); p['faL']=D(1,-.30,.30+z+.02*j); he.express('neutral'); he.set(p,(0,Y0,0),180); bowlset(.004*j*math.sin(t*70)); E0=globals().setdefault('E0',bw.location.copy()); camset(E0+V((.20,.62,.24)),E0+V((0,0,.055)),50,.70,2.8); fx['tip']=pr(bw.matrix_world@V((.13,-.04,.158))); bpy.context.view_layer.update(); fx['tip']=pr(bw.matrix_world@V((.13,-.04,.158))); fx['nood']=pr(bw.matrix_world@V((0,0,.02)))
-    if SH=='F':
-        k=ez((t-1.25)/.45); a=ez((t-1.05)/.15)*(1-ez((t-1.25)/.2)); bl=max(max(0,1-abs(t-b)/.09) for b in (.5,1.27,2.75)); p=dict(STAND); p['head']=(lp(20,-13,k)+4*a,0,lp(-10,3,k)); p['chest']=(lp(4,-3,k),0,0); he.express('neutral' if t<1.3 else 'surprised',amt=1. if t<1.3 else .0+.75*ez((t-1.3)/.3),blink=bl); he.set(p,(0,Y0,0),180); bowlset(); fx['head']=pr(he.pt('head',.6))
+    if SH=='C': q=shadow(0,vy(f),1.95); fx['sh']+=[q] if q else []
+    if SH=='F': fx['tip']=pr(bw.matrix_world@V((.13,-.04,.158)))
+    if SH=='G': E_=[pr(v) for v in EV]; xs=[e[0] for e in E_]; ys=[e[1] for e in E_]; fx['eye']=[(min(xs)+max(xs))/2,(min(ys)+max(ys))/2,(max(xs)-min(xs))/2,(max(ys)-min(ys))/2]
     q=time.time(); R_.filepath=fn; bpy.ops.render.render(write_still=True); json.dump(fx,open(fn[:-3]+'json','w')); print('F',SH,f,round(time.time()-q,1),flush=True)
 print('DONE',SH)

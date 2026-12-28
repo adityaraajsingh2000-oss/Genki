@@ -39,7 +39,7 @@ def sky_night():
         o=T._vm(nt,'ADD',pr.outputs[0],(off,off,off)); ns=T.noise(nt,sc,o.outputs[0],4.); k=T._maprange(nt,ns.outputs[0],lo,lo+.02,0,.85); cm=T.mix_rgba(nt); nt.links.new(T._maprange(nt,d,.70,.99),cm.inputs[0]); cm.inputs[6].default_value=T.lin(ca); cm.inputs[7].default_value=T.lin(cb); q=T.mix_rgba(nt); nt.links.new(k,q.inputs[0]); nt.links.new(col,q.inputs[6]); nt.links.new(cm.outputs[2],q.inputs[7]); col=q.outputs[2]
     for a,b,c,amt in ((.80,1.,'#ff7a4a',.75),(.955,1.,'#ffd38a',.85)): q=T.mix_rgba(nt); f=T._maprange(nt,d,a,b,0,1); nt.links.new(T._m(nt,'MULTIPLY',T._m(nt,'POWER',f,2.),amt),q.inputs[0]); nt.links.new(col,q.inputs[6]); q.inputs[7].default_value=T.lin(c); col=q.outputs[2]
     emit(nt,col); bm=bmesh.new(); bmesh.ops.create_icosphere(bm,subdivisions=3,radius=2500); me=bpy.data.meshes.new('Dome'); bm.to_mesh(me); me.materials.append(m); o=link(bpy.data.objects.new('Dome',me)); o.visible_shadow=False; return o
-MDIR=V((.10,.88,.46)).normalized()             # where the meteor hangs, seen from the street
+MDIR=V((.12,.80,.60)).normalized()             # where the meteor hangs, seen from the street
 def facade(g,r,side,y0,y1,h,col,shop):
     """one building front.  side=-1 left / +1 right; the wall plane sits at |x|=9"""
     X=9.*side; s=side; dn=-side; dk=[c*.62 for c in T.lin(col)[:3]]; lt=[min(1,c*1.35) for c in T.lin(col)[:3]]; w=y1-y0

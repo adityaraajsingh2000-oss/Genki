@@ -1,10 +1,10 @@
 # cold open composite: python cpost.py <shot> [frame ...]   (frames -> demo/cold/still, none -> demo/cold/<shot>.mp4)
 import sys,json,glob,os,subprocess,math,numpy as np,cv2; sys.path.insert(0,'/root/w/proj/demo'); import post as Q
 from post import *; from PIL import Image,ImageDraw,ImageFont
-O=B+'cold/'; FPS=24; N=dict(A=132,B=108,C=100,D=174,E=100,F=90,G=96); FG=os.environ.get('FG','fg'); F_='/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf'
+O=B+'cold/'; FPS=24; N=dict(A=138,B=106,C=84,D=108,E=174,F=96,G=100,H=96); WV=.85; FG=os.environ.get('FG','fg'); F_='/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf'
 ez=lambda t:(lambda t:t*t*(3-2*t))(max(0,min(1,t))); back=lambda t,s=2.2:(lambda u:1+(s+1)*u**3+s*u*u)(max(0,min(1,t))-1)
-CAP=dict(A=[(.35,2.3,'In four minutes, that rock'),(2.3,5.3,'lands on eleven million people.')],B=[(.2,2.3,'The army threw everything at it.'),(2.75,4.4,"It didn't even slow down.")],C=[(.4,4.0,'And this guy is worried about his noodles.')],D=[],
- E=[(.3,1.6,"They're all wrong."),(1.75,3.9,'But to be fair, so is he.')],F=[(.9,2.2,"Let's go back to the first time"),(2.2,3.7,'the sky tried to kill him.')],G=[])
+CAP=dict(A=[(.3,2.35,'In four minutes, that rock'),(2.35,5.6,'lands on eleven million people.')],B=[(.2,2.25,'The army threw everything at it.'),(2.65,4.3,"It didn't even slow down.")],C=[(.5,3.42,'And this guy')],D=[(.1,4.0,'is worried about his noodles.')],E=[],
+ F=[(.3,1.6,"They're all wrong."),(1.75,3.8,'But to be fair, so is he.')],G=[(.7,2.1,"Let's go back to the first time"),(2.1,3.6,'the sky tried to kill him.')],H=[])
 CARD=[(.45,2.45,'THE GYM GUY SAYS','WEAK','#ff5d6c',-7),(2.55,4.45,'THE LANDLORD SAYS','LATE','#ffc93a',5),(4.6,7.3,'THE DOCTOR SAYS','LOW ON IRON','#48d6c8',-5)]
 def text(s,sz,col=(255,255,255),ink=(20,16,44),st=None,track=0,font=F_):
     f=ImageFont.truetype(font,sz); st=int(sz*.13) if st is None else st; w=int(sum(f.getlength(c)+track for c in s) if track else f.getlength(s))+2*st+20; h=int(sz*1.5)+2*st; im=Image.new('RGBA',(w,h),(0,0,0,0)); d=ImageDraw.Draw(im)
@@ -41,23 +41,23 @@ def boomb(im,c,t,R,seed):          # toon explosion puff: white -> yellow -> ora
     if t<.5: im=scr(im,radial((c[0],c[1]),R*1.7)*.8*(1-t/.5),C('#ffb066'))
     return im
 rr=np.random.default_rng(21); MISS=[]
-for i in range(15): sd=(-1)**i; MISS.append((.05+i*.125+rr.uniform(0,.05),(960+sd*rr.uniform(620,1080),1130+rr.uniform(0,120)),(rr.uniform(-.75,.75),rr.uniform(-.65,.75)),rr.uniform(-260,260),rr.uniform(95,170)))
+for i in range(17): sd=(-1)**i; MISS.append((.05+i*.098+rr.uniform(0,.05),(960+sd*rr.uniform(120,1000),1130+rr.uniform(0,120)),(rr.uniform(-.75,.75),rr.uniform(-.65,.75)),rr.uniform(-260,260),rr.uniform(95,170)))
 FLY=.62
 def missiles(im,fx,t):
-    mx,my=fx['met'][:2]; R=fx['metr']; body=[]; m=L0()
+    mx,my=fx['met'][:2]; R=fx['metr']; K=R/300; body=[]; m=L0()
     for i,(t0,a,o,cv,sz) in enumerate(MISS):
         b=np.array([mx+o[0]*R,my+o[1]*R]); a=np.array(a); u=t-t0; mid=(a+b)/2+np.array([cv,-60]); q=lambda k:(1-k)**2*a+2*k*(1-k)*mid+k*k*b
         if u<=0: continue
         fd=max(0,1-max(0,u-FLY)/.9); h=min(1,u/FLY)
         if fd>0:
             P_=[q(h*k/22) for k in range(23)]
-            for k in range(22): line(m,P_[k],P_[k+1],4+15*(1-k/22)*(1+.5*max(0,u-FLY))*(1-.5*h),.85*fd*(.25+.75*k/22))
+            for k in range(22): line(m,P_[k],P_[k+1],2.5+9*(1-k/22)*(1+.5*max(0,u-FLY))*(1-.5*h),.85*fd*(.25+.75*k/22))
         if u<FLY: d=q(h)-q(max(0,h-.02)); body.append((q(h),d/(np.hypot(*d)+1e-6)))
     im=over(im,cv2.GaussianBlur(m,(0,0),1.6)*.9,C('#e9dcff'))
     for p,d in body:
         n=np.array([-d[1],d[0]]); k=L0(); poly(k,[p-d*46+n*13,p-d*78,p-d*46-n*13]); im=over(im,k,C('#ffd84d')); im=scr(im,radial(p-d*50,30)*.9,C('#ff8a2b')); 
         k=L0(); poly(k,[p+d*30,p+n*13,p-d*48+n*13,p-d*48-n*13,p-n*13]); im=over(im,k,C('#211a3a')); k=L0(); poly(k,[p+d*20,p+n*8,p-d*42+n*8,p-d*42-n*8,p-n*8]); im=over(im,k,C('#d8d4ec'))
-    for i,(t0,a,o,cv,sz) in enumerate(MISS): im=boomb(im,(mx+o[0]*R,my+o[1]*R),t-t0-FLY,sz*1.35,i+50)
+    for i,(t0,a,o,cv,sz) in enumerate(MISS): im=boomb(im,(mx+o[0]*R,my+o[1]*R),t-t0-FLY,sz*(.55+1.35*K),i+50)
     return im
 def embers(im,t,n=46,seed=4,v=(-60,150)):
     r=np.random.default_rng(seed); m=L0()
@@ -67,50 +67,79 @@ def embers(im,t,n=46,seed=4,v=(-60,150)):
 def xf(im,s,dx=0,dy=0,c=(W/2,H/2)):
     return im if s==1 and dx==0==dy else cv2.warpAffine(im,np.float32([[s,0,c[0]*(1-s)+dx],[0,s,c[1]*(1-s)+dy]]),(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
 _p={}
-def plate(s):
-    if s not in _p: _p[s]=cv2.imread(O+'plate_%s.png'%s,1)[...,:3].astype(np.float32)/255
-    return _p[s]
+def bg(s,f,fx):          # exact re-aim of the big background: pan / tilt / roll / zoom are true camera rotations; travel is a small scale or slide
+    if s not in _p: _p[s]=(cv2.imread(O+'p2_%s.png'%s,1)[...,:3].astype(np.float32)/255,json.load(open(O+'p2_%s.json'%s)))
+    im,q=_p[s]; S=np.diag([1.,-1.,-1.]); Kp=np.array([[q['f'],0,q['w']/2],[0,q['f'],q['h']/2],[0,0,1.]]); ff=fx['cam']['f']; Kf=np.array([[ff,0,W/2],[0,ff,H/2],[0,0,1.]])
+    M=Kf@S@np.array(fx['cam']['R']).T@np.array(q['R'])@S@np.linalg.inv(Kp); t=f/FPS
+    if s in 'EFG': z=15/(15+(f-dict(E=87,F=48,G=48)[s])/FPS*WV); M=np.array([[z,0,W/2*(1-z)],[0,z,H/2*(1-z)],[0,0,1.]])@M
+    if s=='C':           # side tracking: every row slides at the speed of its own distance (road fast, shop fronts slow)
+        o=cv2.warpPerspective(im,np.array([[1,0,390.],[0,1,0],[0,0,1.]])@M,(W+780,H),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE); Z=np.minimum(11.05,ff*.30/np.maximum(YY-H/2,1)); dx=(f-42)/FPS*WV*ff/Z
+        return cv2.remap(o,(XX+390+dx).astype(np.float32),YY,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT_101).clip(0,1)
+    return cv2.warpPerspective(im,M,(W,H),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE).clip(0,1)
+def wisps(im,c,R,t,a):   # thin clouds drifting in front of the meteor
+    m=L0()
+    for i,(dx,dy,l,h) in enumerate(((-1.6,.55,3.2,.16),(.9,-.25,2.6,.11),(1.8,.95,3.6,.17),(-2.6,-.75,2.4,.10),(.2,1.5,4.2,.20))):
+        x=c[0]+(dx+(.16+.05*i)*t)*R*1.3; y=c[1]+dy*R
+        for k in range(7): cv2.ellipse(m,Q.P((x+(k-3)*l*R*.17,y+math.sin(k*1.9+i)*h*R*.35)),(int(l*R*.24*8),int(h*R*(1-.25*abs(k-3)/3)*8)),0,0,360,1.,-1,cv2.LINE_AA,3)
+    return over(im,cv2.GaussianBlur(m,(0,0),max(1,R*.03))*a,C('#f7b48c'))
+def eyefx(im,fx,t):      # the meteor mirrored in his pupil
+    cx,cy,rx,ry=fx['eye']; a=min(1,max(0,(rx-34)/70))
+    if a<=0: return im
+    e=np.clip((1-np.sqrt(((XX-cx)/rx)**2+((YY-cy)/ry)**2))*rx/3,0,1); g=np.clip(((YY-cy)/ry+.15)*1.1,0,1)*e; im=scr(im,g*.55*a,C('#a8407a')); r=.24*min(rx,1500); c=np.array([cx+.02*rx,cy+.12*ry]); u=np.array([.55,-.83]); n=np.array([-u[1],u[0]])
+    for k,col in ((1.42,'#e8412e'),(1.24,'#ff8a2b'),(1.09,'#ffd84d'),(.9,'#5a2a3a')):
+        m=L0(); cv2.circle(m,Q.P(c),int(r*k*8),1.,-1,cv2.LINE_AA,3)
+        if k>1: w=r*k; fl=1+.07*math.sin(t*31+k*9); poly(m,[c+n*w*.98,c+u*w*2.5*fl+n*w*.10,c-n*w*.98])
+        im=over(im,m*e*a,C(col))
+    z=np.random.default_rng(3); m=L0(); [bolt(m,z,c+r*.8*np.array([math.cos(q),math.sin(q)]),c+r*.8*np.array([math.cos(q+2.3),math.sin(q+2.3)]),max(1,r*.05),.25,.5) for q in (0,1.3,2.9,4.4)]; im=over(im,m*e*a,C('#ffd27a')); return scr(im,radial(c,r*2.2)*e*.45*a,C('#ff8a3a'))
 def hud(im,t,left):
     s='IMPACT IN  %d:%02d'%(left//60,left%60); im=paste(im,tx(s,44,track=3),1600,92,min(1,t/.2)); m=L0(); cv2.circle(m,(1375,80),11,1.,-1,cv2.LINE_AA); return over(im,m*(1 if (t%1)<.55 else .15),C('#ff4a4a'))
 def frame(s,f):
     t=f/FPS
-    if s=='G': return title(t)
-    p=O+FG+'/%s/%04d'%(s,f); a=cv2.imread(p+'.png',-1).astype(np.float32)/255; a=a if a.shape[1]==W else cv2.resize(a,(W,H),interpolation=cv2.INTER_CUBIC).clip(0,1); fx=json.load(open(p+'.json')); im=plate(s).copy()
-    if s=='D': im=xf(im,1.16-.16*f/N['D'],0,2.5*math.sin(t*12.6))
-    if s=='B': im=xf(im,1+.012*t)
-    if s=='F': im=xf(im,1.04+.05*ez(t/3.7))
-    if fx['sh']:
-        m=L0(); [poly(m,q) for q in fx['sh']]; im=im*(1-.55*cv2.GaussianBlur(m,(0,0),2.2)[...,None]*np.array([.62,.85,.9],np.float32))
-    if fx.get('met') and s!='B': im=scr(im,radial(fx['met'],fx['metr']*2.4)*.55,C('#ff8a4a'))
-    im=im*(1-a[...,3:])+a[...,:3]*a[...,3:]
-    if s in 'AC': im=scr(im,radial(fx['met'],fx['metr']*1.5)*.30,C('#ff9a4a')); im=embers(im,t+(3 if s=='C' else 0)); k=1+.045*ez(t/N[s]*FPS); sh=1.6*(1+t*.25); im=xf(im,k+.006,sh*math.sin(t*31),sh*math.sin(t*37+1),(W*.5,H*.62))
-    if s=='B': im=scr(im,radial(fx['met'],fx['metr']*2.)*.35,C('#ff8a3a')); im=missiles(im,fx,t); q=sum(max(0,1-abs(t-m[0]-FLY)/.12) for m in MISS); im=embers(im,t+8,60,9,(120,-90)); im=xf(im,1.012,min(7,5*q)*math.sin(f*2.1),min(7,5*q)*math.cos(f*2.7))
-    if s=='D': im=embers(im,t+5,22,12)
-    if s=='E':
-        tip=np.array(fx['tip'][:2]); k=ez((t-.7)/1.0); m=L0(); h=ez((t-1.9)/.5)
+    if s=='H': return title(t)
+    p=O+FG+'/%s/%04d'%(s,f); a=cv2.imread(p+'.png',-1).astype(np.float32)/255; a=a if a.shape[1]==W else cv2.resize(a,(W,H),interpolation=cv2.INTER_CUBIC).clip(0,1); fx=json.load(open(p+'.json')); ez_=ez
+    if s=='D':
+        im=a[...,:3]; im=im+(im-cv2.GaussianBlur(im,(0,0),1.6))*.55; im=np.clip(im,0,1)
+    else:
+        im=bg(s,f,fx)
+        if fx['sh']:
+            m=L0(); [poly(m,q) for q in fx['sh']]; im=im*(1-.55*cv2.GaussianBlur(m,(0,0),2.2 if s=='A' else 5)[...,None]*np.array([.62,.85,.9],np.float32))
+        if s in 'AB': im=scr(im,radial(fx['met'],fx['metr']*3.2)*.55,C('#ff9a5a'))
+        im=im*(1-a[...,3:])+a[...,:3]*a[...,3:]
+    if s=='A': im=wisps(im,fx['met'],fx['metr']*1.25,t,.62*(1-ez(max(0,t-.9)/.7))) if t<1.7 else im; im=embers(im,t+3,34); im=xf(im,1.004,1.2*math.sin(t*31),1.2*math.sin(t*37+1))
+    if s=='B':
+        im=scr(im,radial(fx['met'],fx['metr']*2.)*.30,C('#ff8a3a')); im=missiles(im,fx,t); im=wisps(im,fx['met'],fx['metr'],t,.55); q=sum(max(0,1-abs(t-m[0]-FLY)/.12) for m in MISS); im=embers(im,t+8,40,9,(120,-90)); z=max(0,1-abs(t-2.45)/.2)
+        if z>0: im=radblur(im,fx['met'],.10*z)
+        im=xf(im,1.012,min(6,4*q)*math.sin(f*2.1)+z*6*math.sin(f*2.9),min(6,4*q)*math.cos(f*2.7))
+    if s in 'CD': im=embers(im,t+5,22,12)
+    if s=='E': im=embers(im,t+5,22,12)
+    if s=='F':
+        tip=np.array(fx['tip'][:2]); k=ez((t-.6)/1.0); m=L0(); h=ez((t-1.9)/.5)
         for j in range(3):
             pr=None
             for i in range(46):
-                u=i/45; y=u*430*k; q=tip+np.array([math.sin(u*7-t*3.4+j*2.1)*(10+72*u)+j*16-16,-y]); 
+                u=i/45; y=u*430*k; q=tip+np.array([math.sin(u*7-t*3.4+j*2.1)*(10+72*u)+j*16-16+120*u*u,-y]); 
                 if pr is not None: line(m,pr,q,5+34*u,.55*(1-u)**1.1*k*min(1,u*8))
                 pr=q
         im=over(im,cv2.GaussianBlur(m,(0,0),7)*.85,C('#efe6ff')); im=scr(im,radial(tip,34+8*math.sin(t*17))*k*1.0,C('#ff8a2b'))
         if h>0 and (f//2)%5 in (0,1,3):
             z=np.random.default_rng(f//2); m=L0(); [bolt(m,z,tip,tip+np.array([math.cos(b),math.sin(b)])*z.uniform(70,190)*h,z.uniform(3,6),.25,.5) for b in z.uniform(0,6.28,4)]; im=zap(im,m,h,26)
-        im=xf(im,1+.05*ez(t/4.2),0,0,(W*.5,H*.45))
-    if s=='F':
-        h=ez((t-2.0)/1.2); im=scr(im,np.clip(1-XX/W*1.25,0,1)*(.10+.22*h),C('#ff8a4a')); im=embers(im,t+11,26,14)
-        im=xf(im,1+.03*ez(t/3.7))
+    if s=='G':
+        h=ez((t-1.2)/.9); im=scr(im,np.clip(1-XX/W*1.25,0,1)*(.06+.22*h),C('#ff8a4a')); im=eyefx(im,fx,t); im=embers(im,t+11,26,14) if t<2.9 else im
+        z=ez((t-2.8)/.4)*(1-ez((t-3.7)/.2)); im=radblur(im,(W/2,H/2),.05*z) if z>.02 else im
     im=Q.grade(im,f,'Z')
     if s=='A': im=hud(im,t,240-int(t))
-    if s=='D':
+    if s=='E':
         for a0,a1,c1,c2,col,rot in CARD:
             if a0<=t<a1: u=(t-a0)/.24; o=ez((t-a1+.18)/.18); im=paste(im,card(c1,c2,col),430-700*o,330,1,max(.02,back(u))*(1.+.25*max(0,1-u)),rot+1.2*math.sin((t-a0)*2.2))
     for a0,a1,c in CAP[s]:
         if a0<=t<a1: u=min(1,(t-a0)/.14); im=paste(im,tx(c,66),W/2,H-112+14*(1-ez(u)),ez(u)*(1-ez((t-a1+.08)/.08)))
     if s=='A' and t<.35: im=im*ez(t/.35)
-    if s=='F' and t>3.45: k=ez((t-3.45)/.25); im=im*(1-k)+C('#f2fbff')*k
+    if s=='G' and t>3.98: k=ez((t-3.98)/.15); im=im*(1-k)+C('#f2fbff')*k
     return im
+def radblur(im,c,a):
+    o=im.copy(); n=9
+    for i in range(1,n): z=1+a*i/n; o+=cv2.warpAffine(im,np.float32([[z,0,c[0]*(1-z)],[0,z,c[1]*(1-z)]]),(W,H),borderMode=cv2.BORDER_REPLICATE)
+    return o/n
 def title(t):
     im=np.ones((H,W,3),np.float32)*C('#0d0f2e'); im=scr(im,np.exp(-((YY-H*.45)/420)**2)*.55,C('#2b2f86')); fl=max(0,1-t/.35)+.9*max(0,1-abs(t-.62)/.10)+.45*max(0,1-abs(t-.80)/.07); im=scr(im,L0()+min(1,fl)*.65,C('#8fa8ff'))
     if .55<t<1.0: m=L0(); r=np.random.default_rng(40+int((t-.55)*FPS)//3); bolt(m,r,(1000,-40),(960,1120),15*(1-(t-.55)/.5),.20,.9); im=zap(im,m,1-(t-.55)/.5*.6,44)
