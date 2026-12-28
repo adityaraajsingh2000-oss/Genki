@@ -49,7 +49,12 @@ if mode=='plate':
 f0,f1,st,pct,smp=[int(x) for x in sys.argv[3:8]]; out=sys.argv[8] if len(sys.argv)>8 else 'fg'
 bpy.data.objects['Dome'].hide_render=True
 he=bw=met=None; crowd=[]
-if SH in 'CDEF': he=Volt(); bw=bowl()
+if SH in 'CDEF':
+    he=Volt(); bw=bowl(); _ex=he.express
+    def snap(name='neutral',amt=1.,grin=0.,blink=0.,look=0.):      # blinks snap shut and open: the half-closed eye shape is ugly
+        b=1. if blink>.35 else 0.; _ex(name,amt,grin,b,look)
+        for k in ('catch_L','catch_R'): he.h['face'][k].hide_render=b>0
+    he.express=snap
 if SH in 'ABC': met=Meteor()
 r=random.Random(11)
 def add(n,ys,v,lane,seed0=0):
