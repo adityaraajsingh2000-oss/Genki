@@ -42,7 +42,7 @@ def shotcam(f):
     if SH=='K': k=ez((t-3.0)/.8); c=V((1.02,1.22,1.45)); return c,look(c,V((.02,2.72,1.50)).lerp(V((-.02,2.45,1.34)),k),0),lp(52,40,k)*(1+.01*t),1.75,2.0
     if SH=='L': c=V((0.,-3.76,1.52)); return c,look(c,V((0,-3.63,.06)),1.5*math.sin(t*.8)),lp(29,35,k),1.45,3.0
     if SH=='M': c=V((2.75,-.35,1.45)); return c,look(c,V((lp(-.02,.0,k),lp(2.0,1.7,k),lp(1.45,1.52,k))),lp(-2,1,k)),lp(35,48,ez(t/T_)),lp(3.3,3.2,k),2.2
-PLF=dict(A=(119,1500,2900,1650),B=(54,1700,2500,1500),C=(46,1650,2150,1250),E=(0,2600,3400,2500),F=(42,1333,2100,1400),H=(0,1440,2000,1160),I=(0,2600,2700,1500),J=(60,2000,2350,1350),K=(0,2700,2900,1700),L=(48,1760,2100,1220),M=(60,2400,2800,1600))
+PLF=dict(A=(119,1500,2900,1650),B=(54,1700,2500,1500),C=(46,1650,2150,1250),E=(0,2600,3400,2500),F=(42,1333,2500,1640),H=(0,1440,2000,1160),I=(0,2600,2790,1590),J=(60,2000,2350,1350),K=(0,2700,3240,2020),L=(48,1760,2260,1320),M=(60,2400,2800,1600))
 T.reset_scene(); sc=bpy.context.scene; R_=sc.render; FULL=SH=='D'; fgm=mode=='fg'
 if not fgm or FULL: day_sky()
 build_station(crater=BURNT,far=not fgm or FULL,hold=fgm and not FULL,coarse=SH in 'AG' and not fgm)
@@ -61,6 +61,33 @@ if not fgm:
 f0,f1,st,pct,smp=[int(x) for x in sys.argv[3:8]]; out=sys.argv[8] if len(sys.argv)>8 else 'fg'
 he=rn=gt=pc=dr=None; shoes=[]; SHD=[]
 he=courier(BURNT)
+def split_weights():               # rest pose hangs the cuffs beside the hem: never let one drag the other
+    TO=('hips','spine','thigh.L','thigh.R','chest'); FO=('forearm.L','forearm.R','hand.L','hand.R')
+    for o in [o for o in bpy.data.objects if o.name in ('V_band','V_jacket')]:
+        G={x.index:x.name for x in o.vertex_groups}; vs=o.data.vertices; W_=[{G[q.group]:q.weight for q in v.groups} for v in vs]
+        nb=[[] for _ in vs]
+        for e in o.data.edges: i,j=e.vertices; nb[i].append(j); nb[j].append(i)
+        low=[bool(sum(w.get(k,0) for k in TO) or sum(w.get(k,0) for k in FO)) for w in W_]
+        lab=[sum(w.get(k,0) for k in FO)>sum(w.get(k,0) for k in TO) for w in W_]; seen=[False]*len(vs)
+        for i in range(len(vs)):       # islands of one label: a small one inside the other cloth was bound to the wrong part
+            if seen[i]: continue
+            st=[i]; seen[i]=True; isl=[]
+            while st:
+                a=st.pop(); isl.append(a)
+                for b in nb[a]:
+                    if not seen[b] and lab[b]==lab[i]: seen[b]=True; st.append(b)
+            if len(isl)<250 and any(lab[b]!=lab[i] for a in isl for b in nb[a]):
+                for a in isl: lab[a]=not lab[a]
+        for i,w in enumerate(W_):
+            bad=[k for k in w if k in (TO if lab[i] else FO)]
+            if not bad: continue
+            keep=sum(x for k,x in w.items() if k not in bad)
+            for k in bad: o.vertex_groups[k].remove([i])
+            if keep>1e-4:
+                for k,x in w.items():
+                    if k not in bad: o.vertex_groups[k].add([i],x/keep,'REPLACE')
+            else: o.vertex_groups['hips' if not lab[i] else ('forearm.L' if vs[i].co.x>0 else 'forearm.R')].add([i],1,'REPLACE')
+split_weights()
 if SH in 'ABCDEF': pc=parcel()
 if SH=='K': pc=parcel(False,True)
 if SH in 'JKM': rn=ren()

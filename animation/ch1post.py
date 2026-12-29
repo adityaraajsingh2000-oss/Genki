@@ -9,12 +9,18 @@ _p={}
 def plate(s):
     if s not in _p: _p[s]=(lambda i,j:(cv2.resize(i,(j['w'],j['h']),interpolation=cv2.INTER_CUBIC) if i.shape[1]!=j['w'] else i,j))(cv2.imread(O+PD+'_%s.png'%s,1)[...,:3].astype(np.float32)/255,json.load(open(O+PD+'_%s.json'%s)))
     return _p[s]
+def drift(s,cm):
+    """F and J: the camera also slides, so re-project the plate through the station's front wall (y=3)"""
+    if s not in 'FJ' or 'n' not in cm: return np.eye(3)
+    e=lambda x:(lambda x:x*x*(3-2*x))(max(0,min(1,x))); a,b,f0,y=dict(F=(.95,.55,42,-1.42),J=(.95,1.05,60,-2.25))[s]
+    d=np.array([(b-a)*(e(cm['n']/N[s])-e(f0/N[s])),0,0]); yw=dict(F=2.7,J=3.0)[s]        # F splits the difference with the clock in front of the wall
+    return np.linalg.inv(np.eye(3)+np.outer(d,[0,1,0])/(yw-y))
 def bg(s,cm,sun=0):
     im,q=plate(s)
     if sun:
         if s+'_s' not in _p: _p[s+'_s']=cv2.resize(cv2.imread(O+PD+'_%s_sun.png'%s,1)[...,:3].astype(np.float32)/255,(q['w'],q['h']))
         im=_p[s+'_s']
-    S=np.diag([1.,-1.,-1.]); Kp=np.array([[q['f'],0,q['w']/2],[0,q['f'],q['h']/2],[0,0,1.]]); ff=cm['f']; Kf=np.array([[ff,0,W/2],[0,ff,H/2],[0,0,1.]]); M=Kf@S@np.array(cm['R']).T@np.array(q['R'])@S@np.linalg.inv(Kp); return cv2.warpPerspective(im,M,(W,H),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE).clip(0,1)
+    S=np.diag([1.,-1.,-1.]); Kp=np.array([[q['f'],0,q['w']/2],[0,q['f'],q['h']/2],[0,0,1.]]); ff=cm['f']; Kf=np.array([[ff,0,W/2],[0,ff,H/2],[0,0,1.]]); M=Kf@S@np.array(cm['R']).T@drift(s,cm)@np.array(q['R'])@S@np.linalg.inv(Kp); return cv2.warpPerspective(im,M,(W,H),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE).clip(0,1)
 _SP=[]
 def sprites():
     """six wisps of real-looking smoke: density + baked side light"""
@@ -73,7 +79,7 @@ def frame(s,f):
     p=O+FG+'/%s/%04d'%(s,f); a=cv2.imread(p+'.png',-1).astype(np.float32)/255; a=a if a.shape[1]==W else cv2.resize(a,(W,H),interpolation=cv2.INTER_CUBIC).clip(0,1); fx=json.load(open(p+'.json')); pm=abs(fx['cr'][1]-fx['cr1'][1])
     if s=='D': im=a[...,:3]; im=np.clip(im+(im-cv2.GaussianBlur(im,(0,0),1.6))*.5,0,1)
     else:
-        im=bg(s,fx['cam'])
+        fx['cam']['n']=f; im=bg(s,fx['cam'])
         if fx['sh']: m=L0(); [poly(m,q) for q in fx['sh']]; im=im*(1-.30*cv2.GaussianBlur(np.clip(m,0,1),(0,0),2 if s=='A' else 4)[...,None]*np.array([.42,.72,.82],np.float32))
         c3,al=a[...,:3],a[...,3]; sh=((c3.max(2)<.17)&(al<.63)).astype(np.float32); a[...,3]=al*(1-sh*(1-bg(s,fx['cam'],1)[...,0]))      # no double shadow where the set is already shaded
         if s=='H': im=puffs(im,fx['cr'],pm*.95,t+2.2,6,2.6,3)
