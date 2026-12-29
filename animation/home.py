@@ -64,7 +64,7 @@ def hallway(g,num=0):
         for k in range(4): g.cyl(x+.012,1.215-.012*k*h,1.70-h*(.30+.17*k),1.70-h*(.30+.17*k)+.022,.011,'#fff0d8',8)
     g.box(-1.75,-.25,1.12,1.44,.0,.42,'#8a5a4a'); g.box(-1.68,-1.03,1.10,1.13,.06,.36,'#5a3a34'); g.box(-.97,-.32,1.10,1.13,.06,.36,'#5a3a34')                    # shoe bench
     HALL_SHOES[:]=[(-1.46,1.02,'#e2574c',.75),(-1.24,1.05,'#e2574c',.75),(-.78,1.03,'#6a4a40',1.),(-.50,1.06,'#6a4a40',1.)]
-    for x,z,w,h,c in ((.45,1.62,.40,.50,'#a8cfe8'),(1.02,1.78,.28,.34,'#f3b0a0'),(1.02,1.40,.28,.26,'#b8dca8'),(1.52,1.60,.38,.48,'#ffe0a0')):     # family photos
+    for x,z,w,h,c in ((.18,1.62,.24,.30,'#a8cfe8'),(1.14,1.78,.28,.34,'#f3b0a0'),(1.14,1.40,.28,.26,'#b8dca8'),(1.58,1.60,.38,.48,'#ffe0a0')):     # family photos
         g.box(x,x+w,1.455,1.502,z-h/2,z+h/2,'#8a5a4a'); g.box(x+.035,x+w-.035,1.445,1.46,z-h/2+.035,z+h/2-.035,'#fff8ea'); g.box(x+.06,x+w-.06,1.440,1.45,z-h/2+.06,z+h/2-.06,c)
         for j,(px,pc,ph) in enumerate(((.36,'#5a4a6c',.52),(.62,'#e2574c',.46),(.50,'#ffc93a',.28))): 
             a0=x+w*px; z0=z-h/2+.06; g.box(a0-.032*w/.3,a0+.032*w/.3,1.436,1.444,z0,z0+h*ph*.62,pc); g.box(a0-.022*w/.3,a0+.022*w/.3,1.434,1.444,z0+h*ph*.62,z0+h*ph*.62+.05*w/.3,'#f3c9a0')
@@ -95,6 +95,9 @@ def window_gobo(d,at,w=.95,h=1.25,off=3.2):
     for a in (-w/3,w/3): g.poly([(a-.05,-h,0),(a+.05,-h,0),(a+.05,h,0),(a-.05,h,0)],[(0,1,2,3)],'#000000')
     for b in (-h*.33,h*.33): g.poly([(-w,b-.05,0),(w,b-.05,0),(w,b+.05,0),(-w,b+.05,0)],[(0,1,2,3)],'#000000')
     o=g.make('Gobo',dmat('DSetG'),dink(),0); o.rotation_mode='QUATERNION'; o.rotation_quaternion=q; o.location=V(at)+V(d).normalized()*off; o.visible_camera=False; return o
+def photo_print(path='/root/w/proj/demo/ch2/family.png',x=.75,z=1.62,w=.46,h=.345):
+    m,nt=newmat('PhotoPrint'); t=nt.nodes.new('ShaderNodeTexImage'); t.image=bpy.data.images.load(path); p=nt.nodes.new('ShaderNodeBsdfPrincipled'); p.inputs['Roughness'].default_value=.35; nt.links.new(t.outputs[0],p.inputs['Base Color']); o=nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(p.outputs[0],o.inputs[0])
+    me=bpy.data.meshes.new('PhotoPrint'); me.from_pydata([(x-w/2,1.434,z-h/2),(x+w/2,1.434,z-h/2),(x+w/2,1.434,z+h/2),(x-w/2,1.434,z+h/2)],[],[(0,1,2,3)]); u=me.uv_layers.new(); [setattr(u.data[i],'uv',c) for i,c in enumerate(((0,0),(1,0),(1,1),(0,1)))]; me.materials.append(m); link(bpy.data.objects.new('PhotoPrint',me)); g=G(); g.box(x-w/2-.055,x+w/2+.055,1.455,1.502,z-h/2-.055,z+h/2+.055,'#8a5a4a'); g.box(x-w/2-.028,x+w/2+.028,1.440,1.46,z-h/2-.028,z+h/2+.028,'#fff8ea'); g.make('PhotoFrame',dmat('DSet'),dink(),0)
 def bulb():
     """bare pendant bulb; returns (object, emission node, point light)"""
     g=G(); g.cyl(0,0,.13,1.2,.008,'#3a2f4a',6); g.cyl(0,0,.05,.14,.036,'#ffd27a',14,.024); o=g.make('BulbTop',dmat('DSetB'),dink(),0); m,nt=newmat('BulbG'); e=nt.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value=T.lin('#ffdf9a'); q=nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(e.outputs[0],q.inputs[0])

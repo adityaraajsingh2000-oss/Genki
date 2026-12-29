@@ -63,4 +63,22 @@ def brick():
     hd,col=v.h['head'],v.h['collection']; b=bmesh.new(); E_=volt.warp                       # moustache
     for sx in (1,-1): H.loft(b,[E_(H._proj(sx*x,y,.022)) for x,y in ((.0,-.035),(.05,-.040),(.105,-.062),(.135,-.045))],[(0,.020,.018),(.05,.026,.022),(.11,.018,.016),(.15,.003,.003)],n=16,segs=14)
     q=H._mesh_obj('Bk_HairT',b,col); T.finish(q,'Bk_HairT',v.h['materials']['hair'],(0,0,0),(0,0,0),.007,True,0,hd); v.st=1.04; v.kk=1.08; return v
+def unstick(v):
+    """the jacket hem hangs beside the wrists and was partly skinned to them, so it tore when an arm moved: give it back to the hips"""
+    for k in ('jacket','band','jf','jacket_e','band_e','tee','tee_e'):
+        o=v.h['clothes'].get(k)
+        if not o: continue
+        G={g.index:g.name for g in o.vertex_groups}; hp=o.vertex_groups.get('hips') or o.vertex_groups.new(name='hips')
+        for w in o.data.vertices:
+            if w.co.z>1.17 or abs(w.co.x)>.212: continue
+            bad=[(q.group,q.weight) for q in w.groups if G.get(q.group,'').split('.')[0] in('forearm','hand','upper_arm') or G.get(q.group,'')[:2]=='f_']
+            if bad: [o.vertex_groups[g].remove([w.index]) for g,_ in bad]; hp.add([w.index],sum(x for _,x in bad),'ADD')
 def pset(v,p,loc,rot,**k): v.set(p,loc,rot,**k) if v.kk==1 else rset(v,p,loc,rot,**k)
+
+def mum():
+    v=base('#f3cfb4','#2c3a86','#2c3a86','#f4f0f7','#d8d4e8','#ffc93a','#5a4a6c','#8a5a3c','#f7efe0',sis_long,None,'Mu',('hood','strings')); slim(v,tor=.72,arm=.54,leg=.76,sh=.060); v.kk=.96; return v
+def dad():
+    v=base('#eec3a4','#231f34','#231f34','#ffc93a','#c8852f','#5f8fc0','#4a4a5c','#5a3f34','#f7efe0',pim_hair,None,'Da',('strings',)); slim(v,tor=.92,arm=.78,leg=.88,sh=.03); specs(v,tn('Da_ShoeF','#3a3448','#3a3448'),.080,.0070); v.kk=1.03; return v
+def sis_long(col,M):
+    from home import sis_hair
+    L_=sis_hair(17)(col,M); [setattr(o,'hide_render',True) for o in L_ if 'Tie' in o.name]; return L_[:1]
