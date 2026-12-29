@@ -38,6 +38,6 @@ class Meteor2(W.Meteor):
     def __init__(s,R=7.):
         super().__init__(R); m,s.crack=hot_rock(); s.rock.modifiers.clear(); s.rock.data.materials.clear(); s.rock.data.materials.append(m); s.rock.data.polygons.foreach_set('material_index',[0]*len(s.rock.data.polygons)); s.rock.data.polygons.foreach_set('use_smooth',[True]*len(s.rock.data.polygons)); s.fl=[]
         for o,_,_,_,_,i in s.shell: m,mv=fire(i); o.data.materials.clear(); o.data.materials.append(m); o.data.polygons.foreach_set('use_smooth',[True]*len(o.data.polygons)); s.fl.append(mv); o.visible_shadow=False
-    def set(s,pos,tail,t,**k):
-        super().set(pos,tail,t,**k)
+    def set(s,pos,tail,t,spin=None,**k):
+        super().set(pos,tail,t,spin,**k)
         for i,mv in enumerate(s.fl): mv.inputs[2].default_value=-t*(16+5*i); mv.inputs[0].default_value=i*7.3

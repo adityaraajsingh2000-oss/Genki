@@ -92,8 +92,10 @@ if SH!='D':
     me=bpy.data.meshes.new('HG'); me.from_pydata([(-5,Y0-30,.004),(5,Y0-30,.004),(5,Y0+70,.004),(-5,Y0+70,.004)],[],[(0,1,2,3)]); hm,_=newmat('Hold'); me.materials.append(hm); hold=[link(bpy.data.objects.new('HG',me))]
 photo.rest([o for o in bpy.data.objects if o not in hold])
 if hold: depth.cast_shadows(sc,T,hold)
-for o in bpy.data.objects:
-    if o.type=='MESH' and o.modifiers.get('Outline'): o.modifiers.remove(o.modifiers['Outline'])
+import ink
+_c=set(he.h['collection'].all_objects) if he else set()
+for p_ in crowd: _c|=set(p_[0]['root'].children_recursive)
+ink.ink(T,cam,_c,[(he.h['collection'],he.h['head'])] if he else [])
 R_.film_transparent=True; R_.image_settings.color_mode='RGBA'; sc.eevee.use_shadows=True; sc.eevee.taa_render_samples=smp
 if SH=='D': R_.film_transparent=False; R_.image_settings.color_mode='RGB'; sc.eevee.use_shadows=True;
 R_.resolution_percentage=pct; os_=O+out+'/'+SH; __import__('os').makedirs(os_,exist_ok=True)
