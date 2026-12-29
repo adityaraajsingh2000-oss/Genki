@@ -38,7 +38,14 @@ def math_(nt,op,a,b):
 def person(n):
     """characters and what they wear stay clean and smooth; texture belongs to props, sets and landscape"""
     return kind(n) in ('skin','hair','cloth','knit','wool') or any(k in n for k in ('Shoe','Sole','Boot','Bt','G_','Horn'))
-def smooth(nt,T,col,k,ao=.35,aod=.18):
+def smooth(nt,T,col,k,ao=.35,aod=.18,kd=''):
+    import os
+    if os.environ.get('CEL','1')=='1':      # two flat anime tones with a hard edge, tinted shadow
+        df=N_(nt,'ShaderNodeBsdfDiffuse'); df.inputs[0].default_value=(1,1,1,1); sr=N_(nt,'ShaderNodeShaderToRGB'); nt.links.new(df.outputs[0],sr.inputs[0]); bw=N_(nt,'ShaderNodeRGBToBW'); nt.links.new(sr.outputs[0],bw.inputs[0])
+        lo=float(os.environ.get('CELT','.85')); f=T._maprange(nt,bw.outputs[0],lo,lo+.05,0,1); sh_=photo.vm(nt,'MULTIPLY',col,dict(skin=(.84,.62,.55),wool=(.70,.64,.74),hair=(.52,.50,.66)).get(kd,(.62,.52,.66))); q=T.mix_rgba(nt); nt.links.new(f,q.inputs[0]); nt.links.new(sh_,q.inputs[6]); nt.links.new(col,q.inputs[7]); out_=q.outputs[2]
+        if kd=='hair':                       # one crisp highlight shape
+            gl=N_(nt,'ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value=.42; s2=N_(nt,'ShaderNodeShaderToRGB'); nt.links.new(gl.outputs[0],s2.inputs[0]); b2=N_(nt,'ShaderNodeRGBToBW'); nt.links.new(s2.outputs[0],b2.inputs[0]); hv=float(os.environ.get('CELH','1.6')); f2=T._maprange(nt,b2.outputs[0],hv,hv+.1,0,.55); q2=T.mix_rgba(nt); nt.links.new(f2,q2.inputs[0]); nt.links.new(out_,q2.inputs[6]); q2.inputs[7].default_value=T.lin('#a9c4ff'); out_=q2.outputs[2]
+        e=N_(nt,'ShaderNodeEmission'); nt.links.new(out_,e.inputs[0]); e.inputs[1].default_value=float(os.environ.get('CELE','1.15')); return e
     ro,me,shn,coat,sss,_,_=k; c=col; a=N_(nt,'ShaderNodeAmbientOcclusion',samples=2); a.inputs['Distance'].default_value=aod; f=T._maprange(nt,a.outputs['AO'],.2,.95,1-ao*1.6,1.); q=T.mix_rgba(nt,'MULTIPLY',1); nt.links.new(c,q.inputs[6]); nt.links.new(f,q.inputs[7]); c=q.outputs[2]
     p=N_(nt,'ShaderNodeBsdfPrincipled'); I=p.inputs; nt.links.new(c,I['Base Color']); I['Roughness'].default_value=ro; I['Metallic'].default_value=me; I['Sheen Weight'].default_value=shn; I['Sheen Roughness'].default_value=.4; I['Coat Weight'].default_value=coat; I['Coat Roughness'].default_value=.15; I['Specular IOR Level'].default_value=.35
     if sss: I['Subsurface Weight'].default_value=sss; I['Subsurface Radius'].default_value=(1.,.45,.35); I['Subsurface Scale'].default_value=.035
@@ -64,7 +71,7 @@ def install(T):
         if base is None: r=N_(nt,'ShaderNodeRGB'); r.outputs[0].default_value=T.lin(color); c=r.outputs[0]
         else: c=base(nt)
         if any(k in name for k in('Tee','Sock','Wool','Shoe')): c=photo.vm(nt,'MULTIPLY',c,(.74,.74,.76))
-        p=smooth(nt,T,c,KIND[kind(name)]) if person(name) else surface(nt,T,c,KIND[kind(name)],ph=photo_of(name)); nt.links.new(p.outputs[0],out.inputs[0]); m.diffuse_color=T.lin(color); m['fill']=color; m['deep']=1; return m
+        p=smooth(nt,T,c,KIND[kind(name)],kd='wool' if 'G_' in name else kind(name)) if person(name) else surface(nt,T,c,KIND[kind(name)],ph=photo_of(name)); nt.links.new(p.outputs[0],out.inputs[0]); m.diffuse_color=T.lin(color); m['fill']=color; m['deep']=1; return m
     T.toon=toon
 SUN,SKY=3.7,.80
 def light(sc,T,sun=None,sky=None,angle=2.2,scol='#ffe9c4',wcol='#8fb8f0',hcol='#e2e6ee',gcol='#6f7a58'):

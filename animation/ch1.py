@@ -118,10 +118,39 @@ if SH=='H':                        # his two empty shoes
         if o.parent not in shoes: o.hide_render=True; o.hide_viewport=True
 if SH=='K':                        # her fountain pen
     pen=link(bpy.data.objects.new('Pen',None)); b=bmesh.new(); H.tube(b,[(0,0,0),(0,0,.03),(0,0,.17)],[.002,.009,.010],10); bmesh.ops.recalc_face_normals(b,faces=b.faces); o=H._mesh_obj('PenM',b,sc.collection); T.finish(o,'PenM',tn('PenC','#2f62e8','#1b3192'),(0,0,0),(0,0,0),.003,True,0,pen)
-OLK=float(os.environ.get('OLK','0'))
+OLK=float(os.environ.get('OLK','1.15'))
+import station as _st
+if rn:                             # upper sleeves share the shawl's red: where an elbow presses through it reads as a fold
+    ja=rn.h['clothes']['jacket']; G={g.index:g.name for g in ja.vertex_groups}; red=bpy.data.materials['R_ShawlM']; ol=ja.modifiers.get('Outline'); n0=len(ja.data.materials)
+    ja.data.materials.append(red); k0=len(ja.data.materials)-1
+    if ol: ja.data.materials.append(ja.data.materials[ol.material_offset])       # keeps the ink slot right for the new colour
+    wt=[sum(q.weight for q in v.groups if G[q.group].split('.')[0] in ('upper_arm','shoulder','chest','spine')) for v in ja.data.vertices]
+    for p in ja.data.polygons:
+        if sum(wt[v] for v in p.vertices)/len(p.vertices)>.30: p.material_index=k0
+    print('SLEEVE',n0,k0,ol.material_offset if ol else None,flush=True)
+if OLK:                            # black ink on people and the goat only; props and sets keep their real look
+    _cast=set()
+    for h_ in (he,rn): _cast|=set(h_.h['collection'].all_objects) if h_ else set()
+    _cast|={o for o in bpy.data.objects if o.name.startswith('G_') or any(o==e or o.parent==e for e in shoes)}
+    for o in bpy.data.objects:
+        if o.type=='MESH' and o.modifiers.get('Outline') and o not in _cast: o.modifiers.remove(o.modifiers['Outline'])
+    from mathutils.bvhtree import BVHTree as _B
+    for h_ in (he,rn):             # ink fades out where hair meets skin, so the hairline stays clean
+        if not h_: continue
+        hd=h_.h['head']; bt=_B.FromPolygons([hd.matrix_world@v.co for v in hd.data.vertices],[tuple(p.vertices) for p in hd.data.polygons])
+        for o in h_.h['collection'].all_objects:
+            if o.type!='MESH' or 'Hair' not in o.name or not o.modifiers.get('Outline'): continue
+            g=o.vertex_groups.new(name='ink'); M_=o.matrix_world
+            for v in o.data.vertices:
+                q=bt.find_nearest(M_@v.co); g.add([v.index],0. if q[0] is None else max(0.,min(1.,(((M_@v.co)-q[0]).dot(q[1])-.012)/.022)),'REPLACE')
+            o.modifiers['Outline'].vertex_group='ink'; print('HAIRINK',o.name,flush=True)
+    for m in bpy.data.materials:
+        if 'ink' in m:
+            for n in m.node_tree.nodes:
+                if n.type=='EMISSION': n.inputs[0].default_value=T.lin('#0b0912')
 for o in bpy.data.objects:
     if o.type=='MESH' and o.modifiers.get('Outline'): o['outline_base']=float(o.get('outline_base',o.modifiers['Outline'].thickness))*OLK
-if OLK: T.screen_space_outlines(cam,.55)
+if OLK: T.screen_space_outlines(cam,.80)
 else: [o.modifiers.remove(o.modifiers['Outline']) for o in bpy.data.objects if o.type=='MESH' and o.modifiers.get('Outline')]
 R_.film_transparent=not FULL; R_.image_settings.color_mode='RGB' if FULL else 'RGBA'; sc.eevee.use_shadows=True; sc.eevee.taa_render_samples=smp; R_.resolution_x,R_.resolution_y=1920,1080; R_.resolution_percentage=pct; os_=O+out+'/'+SH; os.makedirs(os_,exist_ok=True)
 def pr(p):
