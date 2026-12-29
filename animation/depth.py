@@ -35,6 +35,14 @@ def math_(nt,op,a,b):
         if isinstance(v,(int,float)): m.inputs[i].default_value=v
         else: nt.links.new(v,m.inputs[i])
     return m.outputs[0]
+def person(n):
+    """characters and what they wear stay clean and smooth; texture belongs to props, sets and landscape"""
+    return kind(n) in ('skin','hair','cloth','knit','wool') or any(k in n for k in ('Shoe','Sole','Boot','Bt','G_','Horn'))
+def smooth(nt,T,col,k,ao=.35,aod=.18):
+    ro,me,shn,coat,sss,_,_=k; c=col; a=N_(nt,'ShaderNodeAmbientOcclusion',samples=2); a.inputs['Distance'].default_value=aod; f=T._maprange(nt,a.outputs['AO'],.2,.95,1-ao*1.6,1.); q=T.mix_rgba(nt,'MULTIPLY',1); nt.links.new(c,q.inputs[6]); nt.links.new(f,q.inputs[7]); c=q.outputs[2]
+    p=N_(nt,'ShaderNodeBsdfPrincipled'); I=p.inputs; nt.links.new(c,I['Base Color']); I['Roughness'].default_value=ro; I['Metallic'].default_value=me; I['Sheen Weight'].default_value=shn; I['Sheen Roughness'].default_value=.4; I['Coat Weight'].default_value=coat; I['Coat Roughness'].default_value=.15; I['Specular IOR Level'].default_value=.35
+    if sss: I['Subsurface Weight'].default_value=sss; I['Subsurface Radius'].default_value=(1.,.45,.35); I['Subsurface Scale'].default_value=.035
+    return p
 def surface(nt,T,col,k,space='Object',ao=.35,aod=.18,ph=None,hs=()):
     """principled shader with layered bump, slight colour variation and contact darkening"""
     ro,me,shn,coat,sss,bumps,var=k; tc=N_(nt,'ShaderNodeTexCoord'); pos=tc.outputs['Object'] if space=='Object' else N_(nt,'ShaderNodeNewGeometry').outputs['Position']; nor=None; first=None
@@ -56,7 +64,7 @@ def install(T):
         if base is None: r=N_(nt,'ShaderNodeRGB'); r.outputs[0].default_value=T.lin(color); c=r.outputs[0]
         else: c=base(nt)
         if any(k in name for k in('Tee','Sock','Wool','Shoe')): c=photo.vm(nt,'MULTIPLY',c,(.74,.74,.76))
-        p=surface(nt,T,c,KIND[kind(name)],ph=photo_of(name)); nt.links.new(p.outputs[0],out.inputs[0]); m.diffuse_color=T.lin(color); m['fill']=color; m['deep']=1; return m
+        p=smooth(nt,T,c,KIND[kind(name)]) if person(name) else surface(nt,T,c,KIND[kind(name)],ph=photo_of(name)); nt.links.new(p.outputs[0],out.inputs[0]); m.diffuse_color=T.lin(color); m['fill']=color; m['deep']=1; return m
     T.toon=toon
 SUN,SKY=3.7,.80
 def light(sc,T,sun=None,sky=None,angle=2.2,scol='#ffe9c4',wcol='#8fb8f0',hcol='#e2e6ee',gcol='#6f7a58'):

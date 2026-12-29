@@ -188,3 +188,41 @@ def parcel(opened=False,burnt=False,sz=(.36,.27,.20)):
         for sy in (-1,1): add('P_S',(0,sy*(y-t/2),0),(sz[0],t,sz[2]),card_,.004,.001); add('P_F',(0,sy*.05,0),(sz[0]-.01,.10,t),card_,.004,.001,(math.radians(-sy*32),0,0),(0,sy*y,z))
         add('P_Bot',(0,0,-z+t/2),(sz[0],sz[1],t),tn('P_In','#b27a52','#6a4058'),0,.001)
     return root
+
+def slim(v,tor=.76,arm=.60,leg=.78,sh=.050):
+    """nineteen, a skinny kid: warp the finished rest pose AND the bones with the same map, so every pose still works"""
+    ip=lambda z,P_: float(np.interp(z,[p[0] for p in P_],[p[1] for p in P_]))
+    AX=((.95,.318),(1.08,.296),(1.20,.277),(1.33,.250),(1.45,.224),(1.50,.20)); AY=((.95,-.012),(1.08,.012),(1.20,.026),(1.33,.02),(1.45,.012)); LX=((.07,.122),(.30,.117),(.525,.112),(.80,.100),(1.0,.088)); LY=((.07,.016),(.30,.004),(.525,-.014),(.80,-.004),(1.0,0))
+    def torso(c): return V((c.x*tor,c.y*(tor+.05),c.z))
+    def warm(c,k): s=1 if c.x>0 else -1; a,b=ip(c.z,AX),ip(c.z,AY); return V((s*(a-sh+(abs(c.x)-a)*k),b+(c.y-b)*k,c.z))
+    def wleg(c,k): s=1 if c.x>0 else -1; a,b=ip(c.z,LX),ip(c.z,LY); return V((s*(a*.93+(abs(c.x)-a)*k),b+(c.y-b)*k,c.z))
+    def wneck(c): return V((c.x*.84,c.y*.86,c.z))
+    A=('upper_arm','forearm'); done=set()
+    for o in v.h['collection'].all_objects:
+        if o.type!='MESH' or o.data.name in done or not any(m.type=='ARMATURE' for m in o.modifiers): continue
+        done.add(o.data.name); G={g.index:g.name for g in o.vertex_groups}
+        if o.name.startswith(('C_Bag','C_Flap','C_Buckle')):
+            for w in o.data.vertices: w.co=V((w.co.x+.034,w.co.y,w.co.z))
+            continue
+        for w in o.data.vertices:
+            c=w.co.copy(); W=dict(t=0,a=0,h=0,l=0,n=0,k=0)
+            for q in w.groups:
+                b=G[q.group].split('.')[0]; W['a' if b in A else 'h' if b=='hand' or b[:2]=='f_' else 'l' if b in('thigh','shin') else 'n' if b=='neck' else 'k' if b in('head','curl','foot') else 't']+=q.weight
+            s=sum(W.values()) or 1; r=V()
+            if W['t']: r+=torso(c)*W['t']
+            if W['a']: r+=warm(c,arm)*W['a']
+            if W['h']: r+=warm(c,1. if c.z<.93 else arm+(1-arm)*(1-ss(.93,.975,c.z)))*W['h']
+            if W['l']: r+=wleg(c,leg)*W['l']
+            if W['n']: r+=wneck(c)*W['n']
+            if W['k']: r+=c*W['k']
+            w.co=r/s if sum(W.values()) else c
+        o.data.update()
+    rig=v.rig; vl=bpy.context.view_layer; old=vl.objects.active; vl.objects.active=rig; rig.select_set(True); bpy.ops.object.mode_set(mode='EDIT')
+    for b in rig.data.edit_bones:
+        n=b.name.split('.')[0]; s=1 if b.name.endswith('.L') else -1; rl=b.roll
+        if n in A or n=='hand' or n[:2]=='f_': d=V((-s*sh,0,0)); h,t=b.head+d,b.tail+d
+        elif n=='shoulder': h,t=b.head.copy(),b.tail+V((-s*sh*.85,0,0))
+        elif n in('thigh','shin','foot'): h,t=V((b.head.x*.93,b.head.y,b.head.z)),V((b.tail.x*.93,b.tail.y,b.tail.z))
+        else: continue
+        b.use_connect=False; b.head,b.tail=h,t; b.roll=rl
+    bpy.ops.object.mode_set(mode='OBJECT'); vl.objects.active=old

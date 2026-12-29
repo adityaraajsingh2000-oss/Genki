@@ -88,6 +88,18 @@ def split_weights():               # rest pose hangs the cuffs beside the hem: n
                     if k not in bad: o.vertex_groups[k].add([i],x/keep,'REPLACE')
             else: o.vertex_groups['hips' if not lab[i] else ('forearm.L' if vs[i].co.x>0 else 'forearm.R')].add([i],1,'REPLACE')
 split_weights()
+for o in bpy.data.objects:          # the bag strap lies on the body only
+    if o.name.startswith('C_Strap') and o.type=='MESH':
+        G={x.index:x.name for x in o.vertex_groups}
+        for v in o.data.vertices:
+            w={G[q.group]:q.weight for q in v.groups}; bad=[k for k in w if k.split('.')[0] in ('upper_arm','forearm','hand') or k[:2]=='f_']
+            if not bad: continue
+            keep=sum(x for k,x in w.items() if k not in bad)
+            for k in bad: o.vertex_groups[k].remove([v.index])
+            for k,x in w.items():
+                if k not in bad and keep>1e-4: o.vertex_groups[k].add([v.index],x/keep,'REPLACE')
+            if keep<=1e-4: (o.vertex_groups.get('spine') or o.vertex_groups.new(name='spine')).add([v.index],1,'REPLACE')
+if os.environ.get('SLIM','1')=='1': import cast as _c; _c.slim(he)
 if SH in 'ABCDEF': pc=parcel()
 if SH=='K': pc=parcel(False,True)
 if SH in 'JKM': rn=ren()
@@ -125,7 +137,7 @@ def shadow(p,h=1.75,w=.24):
         P_.append(g)
     return P_
 def hold_parcel(v,k=1.):           # tucked under his left arm, long side forward
-    c=v.M['chest']; pc.rotation_mode='QUATERNION'; o=v.loc+v.q@(c@V((.345,-.015,.02) if 0 else V((0,0,0)))); cq=v.q@c.to_3x3().to_quaternion()@v.rest['chest'].to_3x3().to_quaternion().inverted(); pc.location=o+cq@V((.350,-.055,-.135)); pc.rotation_quaternion=cq@Euler((0,math.radians(82),0)).to_quaternion()@Euler((0,0,math.pi/2)).to_quaternion()
+    c=v.M['chest']; pc.rotation_mode='QUATERNION'; o=v.loc+v.q@(c@V((.345,-.015,.02) if 0 else V((0,0,0)))); cq=v.q@c.to_3x3().to_quaternion()@v.rest['chest'].to_3x3().to_quaternion().inverted(); pc.location=o+cq@V(eval(os.environ.get('PCO','(.31,-.095,-.135)'))); pc.rotation_quaternion=cq@Euler((0,math.radians(82),0)).to_quaternion()@Euler((0,0,math.pi/2)).to_quaternion()
 bl_=lambda t,L_:max([0]+[max(0,1-abs(t-b)/.09) for b in L_])
 G9=9.8
 def fall(t,T0,x,y,spin,rest,k=.30):    # a shoe dropping out of the sky, two small bounces
