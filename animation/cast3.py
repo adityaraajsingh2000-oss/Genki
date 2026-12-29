@@ -20,6 +20,18 @@ def mara_hair(col,M):
     p=V((0,.26,.20)); r=random.Random(2)                                                   # loose knot at the back
     for i in range(9): a=6.2832*i/9; q=p+V((.085*math.cos(a),.05,.085*math.sin(a))); vhair.ribbon(A,[p+V((.03*math.cos(a),0,.03*math.sin(a))),q+V((0,.055,0)),q+V((.05*math.cos(a+1.2),.02,.05*math.sin(a+1.2)))],.052,.034)
     return [vhair.mass(A,'M_Hair',M['hair'],col,.0115,.0062,4)]
+def pim_girl_hair(col,M):
+    """short bob, messy fringe, two round buns with yellow ties and escaping strands"""
+    A=bmesh.new(); r=random.Random(11); back_cap(A,1.08,.54,-.18,.46); L_=[]
+    for i in range(8): az=-.72+1.44*i/7; lay(A,az*.6,1.18,az*1.08,.36+.09*r.random(),.068,.028,rise=.14,flick=.06,curl=r.uniform(-.14,.14))
+    for sx in (1,-1): lay(A,sx*1.02,.95,sx*1.14,-.30,.058,.026,rise=.08,flick=.05,curl=-sx*.08); lay(A,sx*1.32,.9,sx*1.45,-.36,.070,.028,rise=.07,flick=.07,curl=-sx*.10)
+    for i in range(10): az=1.6+(2*math.pi-3.2)*i/9; lay(A,az,1.0,az+r.uniform(-.1,.1),-.40+.08*(i%2),.082,.030,rise=.08,flick=.10,curl=r.uniform(-.15,.15))
+    for sx in (1,-1):
+        c=V((sx*.205,.05,.285)); q=(c-V((0,0,0))).normalized(); e1=q.cross(V((0,1,0))).normalized(); e2=q.cross(e1); bmesh.ops.create_uvsphere(A,u_segments=28,v_segments=18,radius=.092,matrix=Matrix.Translation(c))
+        for k in range(5): a=6.2832*k/5; vhair.ribbon(A,[c+q*.09,c+q*.05+(e1*math.cos(a)+e2*math.sin(a))*.095,c-q*.03+(e1*math.cos(a+1.1)+e2*math.sin(a+1.1))*.100],.046,.026)
+        for k in range(2): a=r.uniform(0,6.28); d=(q+(e1*math.cos(a)+e2*math.sin(a))*.6).normalized(); vhair.ribbon(A,[c+d*.07,c+d*.12,c+d*.165],.020,.014)
+        b=bmesh.new(); H.tube(b,[c-q*.066+(e1*math.cos(a)+e2*math.sin(a))*.082 for a in [6.2832*k/28 for k in range(29)]],.017,10); o=H._mesh_obj('S_Tie',b,col); T.finish(o,'S_Tie',tn('Pm_ShoeT','#ffc93a','#ffc93a'),(0,0,0),(0,0,0),.006,True,0,None); L_.append(o)
+    return [vhair.mass(A,'P3_Hair',M['hair'],col,.0115,.0062,3)]+L_
 def pim_hair(col,M):
     A=bmesh.new(); r=random.Random(11); back_cap(A,1.08,.52,-.10,.44)
     for i in range(8): az=-.75+1.5*i/7; lay(A,az*.6,1.2,az*1.1,.33+.10*r.random(),.070,.030,rise=.17,flick=.10,curl=r.uniform(-.2,.2))
@@ -53,10 +65,15 @@ def vane():
     tie=tn('Vn_JacketT','#b8322f','#b8322f'); b=bmesh.new(); H.loft(b,[(0,-.128,1.455),(0,-.158,1.33),(0,-.160,1.20),(0,-.150,1.13)],[(0,.016,.010),(.12,.026,.010),(.25,.036,.010),(.32,.004,.006)],n=18,segs=14); rigid(v,'Vn_Tie',b,tie,'chest',.004)
     glove(v,'R',tn('Vn_ShoeG','#15131c','#15131c')); v.st=1.05; return v
 def mara():
-    v=base('#e2a98a','#8a3f2a','#a8553a','#f4f0f7','#5fb0a8','#5fb0a8','#5fb0a8','#f7f3fb','#9fb4d8',mara_hair,None,'Mr',('hood','strings')); slim(v,tor=.72,arm=.54,leg=.76,sh=.060)
+    v=base('#e2a98a','#8a3f2a','#a8553a','#f4f0f7','#5fb0a8','#5fb0a8','#5fb0a8','#f7f3fb','#9fb4d8',mara_hair,None,'Mr',('hood','strings')); unstick(v); slim(v,tor=.72,arm=.54,leg=.76,sh=.060)
     b=bmesh.new(); rbox(b,(.070,-.128,1.30),(.055,.012,.078),.004); rigid(v,'Mr_JacketBadge',b,tn('Mr_JacketB','#ffffff','#ffffff'),'chest',.003); b=bmesh.new(); rbox(b,(.070,-.136,1.325),(.040,.006,.014),.002); rigid(v,'Mr_JacketBdg2',b,tn('Mr_JacketB2','#e2574c','#e2574c'),'chest',0); v.kk=.95; return v
 def pim():
-    v=base('#c98a62','#241c2c','#241c2c','#6aa84f','#3f7f4a','#f6f4fc','#7a5a48','#ffc93a','#f7efe0',pim_hair,lambda z:-1.,'Pm',('strings',)); slim(v,tor=.80,arm=.62,leg=.80,sh=.060)
+    """nine, a girl, taking notes"""
+    v=base('#c98a62','#241c2c','#241c2c','#6aa84f','#3f7f4a','#f6f4fc','#f2b63c','#e2574c','#f7efe0',pim_girl_hair,lambda z:-1.,'Pm',('strings','hood')); unstick(v); slim(v,tor=.78,arm=.60,leg=.76,sh=.060)
+    b=bmesh.new(); H.loft(b,[(0,0,1.12),(0,.005,.90),(0,.01,.70)],[(0,.150,.122),(.20,.205,.178),(.42,.262,.238)],n=30,segs=96)                       # denim pinafore over yellow tights
+    for q in b.verts: k=ss(1.08,.70,q.co.z); w=math.atan2(q.co.y,q.co.x); q.co.x*=1+.03*k*math.sin(w*9); q.co.y*=1+.03*k*math.sin(w*9)
+    den=tn('Pm_SkirtM','#3f6aa8','#3f6aa8'); rigid(v,'Pm_Skirt',b,den,'hips',.006); b=bmesh.new(); rbox(b,(0,-.138,1.215),(.185,.020,.180),.008); rbox(b,(0,-.150,1.200),(.095,.012,.075),.005); rigid(v,'Pm_SkirtBib',b,den,'spine',.004)
+    b=bmesh.new(); [H.tube(b,[(sx*.080,-.150,1.285),(sx*.086,-.146,1.38),(sx*.088,-.090,1.475),(sx*.085,.0,1.515),(sx*.075,.09,1.46),(sx*.060,.125,1.30),(sx*.05,.13,1.10)],.0125,8) for sx in (1,-1)]; rigid(v,'Pm_SkirtStrap',b,den,'chest',.004); b=bmesh.new(); [bmesh.ops.create_uvsphere(b,u_segments=12,v_segments=8,radius=.014,matrix=Matrix.Translation((sx*.080,-.158,1.288))) for sx in (1,-1)]; rigid(v,'Pm_ShoeBt',b,tn('Pm_ShoeB','#ffc93a','#ffc93a'),'chest',.003)
     specs(v,tn('Pm_ShoeF','#e2574c','#e2574c'),.088,.0095); glove(v,'LR',tn('Pm_ShoeG','#ffd84a','#ffd84a')); hd=v.h['head']; hd.scale=tuple(x*1.26 for x in volt.HS); hd.location.z+=.025; v.kk=.72; return v
 def brick():
     v=base('#e8b08c','#8a3a24','#8a3a24','#d8483f','#a82f34','#d8483f','#3a3f58','#f1eef6','#c8485a',brick_hair,None,'Bk',('hood','strings','jacket','band','jf','jacket_e','band_e')); kill([o for o in v.h['collection'].all_objects if o.name.startswith(('V_Lining','V_JInk'))]); slim(v,tor=1.22,arm=1.42,leg=1.16,sh=-.045)
@@ -69,8 +86,22 @@ def unstick(v):
         o=v.h['clothes'].get(k)
         if not o: continue
         G={g.index:g.name for g in o.vertex_groups}; hp=o.vertex_groups.get('hips') or o.vertex_groups.new(name='hips')
+        lowv={w.index for w in o.data.vertices if w.co.z<1.19}; nb={i:[] for i in lowv}      # below the armpit body and sleeves are separate tubes
+        for e in o.data.edges:
+            i,j=e.vertices
+            if i in lowv and j in lowv: nb[i].append(j); nb[j].append(i)
+        body_=set(); seen=set()
+        for i in lowv:
+            if i in seen: continue
+            q=[i]; seen.add(i); cc=[]
+            while q:
+                u=q.pop(); cc.append(u)
+                for x in nb[u]:
+                    if x not in seen: seen.add(x); q.append(x)
+            xs=[o.data.vertices[u].co.x for u in cc]
+            if min(xs)<.10 and max(xs)>-.10: body_.update(cc)
         for w in o.data.vertices:
-            if w.co.z>1.17 or abs(w.co.x)>.212: continue
+            if w.index not in body_: continue
             bad=[(q.group,q.weight) for q in w.groups if G.get(q.group,'').split('.')[0] in('forearm','hand','upper_arm') or G.get(q.group,'')[:2]=='f_']
             if bad: [o.vertex_groups[g].remove([w.index]) for g,_ in bad]; hp.add([w.index],sum(x for _,x in bad),'ADD')
 def pset(v,p,loc,rot,**k): v.set(p,loc,rot,**k) if v.kk==1 else rset(v,p,loc,rot,**k)

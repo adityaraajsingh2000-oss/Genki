@@ -40,6 +40,8 @@ def frameA(s,f):
     if s in 'NO': im=wisps(im,met,fx['metr']*1.1,t,.40)*(1-al*0) if False else im
     for x,y,z,r in fx['gl']:
         if z<.5: continue
+        nr=min(fx['gl'],key=lambda q:q[2])
+        if s=='O' and z>nr[2]*1.2 and math.hypot(x-nr[0],y-nr[1])<430: continue      # hidden behind the front missile
         r=min(r,700); im=scr(im,radial((x,y),max(6,r*1.25))*.32,C('#ff7a2a')); im=scr(im,radial((x,y),max(3,r*.45))*.80,C('#ffe6a8'))
     if s=='L': im=smoke(im,[[q for q in tr if q[4]<16] for tr in far],'#6a5290','#ffc9a0',.45)
     if s in 'NO': im=clouds(im,t,met[:2],.55,5,8,.16,True)
