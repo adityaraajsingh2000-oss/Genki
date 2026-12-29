@@ -40,9 +40,9 @@ def frame(s,f):
         if 20<f<GO: im=arcs(im,(fx['head'][0],fx['head'][1]-60),230,f,int(1+4*en),.9*en); im=arcs(im,(ft[0],ft[1]),pm*(.5+.6*en),f+50,int(1+5*en),.9*en); im=scr(im,radial((fx['head'][0],fx['head'][1]-40),330)*.28*en,C('#49a6ff'))
         q=max(0,1-abs(f-GO)/2.5); im=scr(im,L0()+.55*(f==GO)+.2*(f==GO+1),C('#d8ecff')); im=xf(im,1+.012*en+.03*q,(1.2*en+22*(f>=GO)*math.exp(-(f-GO)/4.))*math.sin(f*2.7),(1.2*en+26*(f>=GO)*math.exp(-(f-GO)/4.))*math.cos(f*3.4))
     if s=='V':
-        if f>=3: v=fx['van']; im=dust(im,(ft[0],ft[1]),(f-3)/FPS,90+16*f,5,'#9c8488') if f<30 else im; im=streaks(im,(ft[0],ft[1]),f,40,120,.55*min(1,(f-3)/5),'#cfe6ff',9,sp=5.); im=trail(im,(ft[0],ft[1]),(v[0],v[1]),6+22*(f/20)**2,f,.9) if f<14 else im
+        if f>=3: v=fx['van']; im=dust(im,(ft[0],ft[1]),(f-3)/FPS,90+16*f,5,'#9c8488') if f<30 else im; im=streaks(im,(ft[0],ft[1]),f,40,120,.55*min(1,(f-3)/5),'#cfe6ff',9,sp=5.); im=trail(im,(ft[0],ft[1]),(v[0],v[1]),6+22*(f/20)**2,f,.9) if f<15 else im
         else: im=arcs(im,(ft[0],ft[1]),130,f,5,1.)
-        if f>=15: im=scr(im,L0()+[.35,.6,.8,.95,1.][min(4,f-15)],C('#e6f3ff'))
+        if f>=16: im=scr(im,L0()+[.35,.7,.92,1.][min(3,f-16)],C('#e6f3ff'))
         im=xf(im,1.03,8*math.sin(f*2.3),8*math.cos(f*3.1))
     if s=='X':
         e=np.array(fx['van'][:2]); im=trail(im,tuple(e-d*1500),tuple(e),9,f,1.); im=scr(im,radial(tuple(h[:2]),120)*.85,C('#8fd4ff')); im=scr(im,radial(tuple(h[:2]),26),C('#ffffff')); im=dirlines(im,-d,f,9,.45,'#fff0e0',14,1.3)

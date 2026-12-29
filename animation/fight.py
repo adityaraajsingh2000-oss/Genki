@@ -74,9 +74,9 @@ for f in range(f0,min(f1,N[SH]),st):
         he.st=1-.07*ez((f-26)/12) if f<GO else 1.45; g=max(0,f-GO); he.set(p if f<GO else EXT,V((0,Y0,0 if f<GO else .35+2.6*g+3*g*g))+shiver(f,.010*en if f<GO else 0),180); fx['gone']=f-GO
         hop=max(0,f-GO-1)/FPS; z=max(0,1.5*hop-4.9*hop*hop) if hop<.31 else 0; bw.location=(.56,Y0+1.98,.088+z); bw.rotation_euler=(.20*math.sin(hop*30)*math.exp(-hop*5)*(hop>0),.16*math.sin(hop*26)*math.exp(-hop*5)*(hop>0),2.3)
     if SH=='V':
-        k=ei((f-3)/12.,2.6); z=lp(0,25.,k); he.express('angry'); he.st=1+.35*min(1,max(0,(f-3)/4)); p=CROUCH if f<3 else EXT; he.set(p,V((.02+.30*k,Y0+.45*k,z)),180-40*k,ground=f<3); en=1.; fx['go']=f-3; fx['z']=z
+        k=ei((f-3)/13.,1.5); z=21.6*(1-(1/21.6)**k)*1.05 if f<17 else 27.; he.express('angry'); he.st=1+.35*min(1,max(0,(f-3)/4)); p=CROUCH if f<3 else EXT; he.set(p,V((.02+.30*k,Y0+.45*k,z)),180-40*k,ground=f<3); en=1.; fx['go']=f-3; fx['z']=z
     if SH=='X':
-        k=f/N['X']; met.crack.outputs[0].default_value=.06; met.set(SKYP+MD*lp(31,25,k)+SIDE*0,MD,f/FPS*.8,spin=(.5+.10*k,.9,.4+.12*k),scale=3.5); s=-36+16*k+14*ei((k-.80)/.2,2); he.express('angry'); he.st=1.12; he.set(P(EXT,uaL=D(-.4,.3,-1),faL=D(-.3,.1,-1)),SKYP+MD*(s-1),flyq(20*k),False); en=1.
+        k=f/N['X']; met.crack.outputs[0].default_value=.06; met.set(SKYP+MD*lp(39,23,ei(k,1.4))+SIDE*0,MD,f/FPS*.8,spin=(.5+.42*k,.9,.4-.60*k),scale=3.5); s=-46+26*k+15*ei((k-.72)/.28,2); he.express('angry'); he.st=1.12; he.set(P(EXT,uaL=D(-.4,.3,-1),faL=D(-.3,.1,-1)),SKYP+MD*(s-1),flyq(20*k),False); en=1.
         fx['met']=pr(met.root.location); fx['edge']=pr(V(met.root.location)+UP*7*3.5)
     if SH=='Y':
         a=ez(f/22); h=ei((f-22)/3.,1.4); ln=math.radians(lp(40,56,h)); z=UP*math.cos(ln)+MD*math.sin(ln); y=-(MD*math.cos(ln)-UP*math.sin(ln)); q=Matrix((y.cross(z),y,z)).transposed().to_quaternion(); bd=q.inverted()@MD; X=lambda x,u,b: bd*b+V((x,0,u))
