@@ -51,13 +51,13 @@ KEY=dict(A=(.75,-.3,.5),B=(.75,.35,.55),C=(.8,-.35,.5),D=(.6,-.5,.55),E=(.75,-.4
 def camera(f):
     global CAMQ,CAML
     p,q,l,foc,fs=shotcam(f); cam.location=p; cam.rotation_euler=q.to_euler(); cd.lens=l; cd.dof.use_dof=True; cd.dof.focus_distance=foc; cd.dof.aperture_fstop=fs; CAMQ,CAML=q,l
-lights(sc,SDIR); L.render_settings(sc,'preview'); R_.use_compositing=False; sc.eevee.use_overscan=False; sc['key_dir']=tuple(V(KEY).normalized())
+lights(sc,SDIR); L.render_settings(sc,'preview'); depth.light(sc,T); R_.use_compositing=False; sc.eevee.use_overscan=False; sc['key_dir']=tuple(V(KEY).normalized())
 an=cups() if (not fgm or FULL) else None
 if not fgm:
     F_,fp,w,h=PLF[SH]; camera(F_); l0,s0=cd.lens,cd.dof.aperture_fstop; T.screen_space_outlines(cam,.55)
     if SH=='E': CAMQ=look(cam.location,(-.03,2.5,2.0)); cam.rotation_euler=CAMQ.to_euler()
-    R_.resolution_percentage=100; R_.resolution_x,R_.resolution_y=w,h; cd.sensor_fit='HORIZONTAL'; cd.lens=fp*36/w; cd.dof.aperture_fstop=max(.05,s0*cd.lens/l0); sc['key_dir']=tuple(SDIR)
-    sc.eevee.use_shadows=True; sc.eevee.taa_render_samples=10; R_.filepath=O+'p_%s.png'%SH; t=time.time(); bpy.ops.render.render(write_still=True); json.dump(dict(R=[list(r) for r in CAMQ.to_matrix()],f=fp,w=w,h=h),open(O+'p_%s.json'%SH,'w')); print('PLATE',SH,round(time.time()-t),flush=True); sys.exit()
+    R_.resolution_percentage=int(100*float(os.environ.get('PS','1'))); R_.resolution_x,R_.resolution_y=w,h; cd.sensor_fit='HORIZONTAL'; cd.lens=fp*36/w; cd.dof.aperture_fstop=max(.05,s0*cd.lens/l0); sc['key_dir']=tuple(SDIR)
+    sc.eevee.use_shadows=True; sc.eevee.taa_render_samples=10; R_.filepath=O+os.environ.get('PD','p')+'_%s.png'%SH; t=time.time(); bpy.ops.render.render(write_still=True); json.dump(dict(R=[list(r) for r in CAMQ.to_matrix()],f=fp,w=w,h=h),open(O+os.environ.get('PD','p')+'_%s.json'%SH,'w')); depth.sun_mask(sc,T); sc.eevee.taa_render_samples=6; R_.filepath=O+os.environ.get('PD','p')+'_%s_sun.png'%SH; bpy.ops.render.render(write_still=True); print('PLATE',SH,round(time.time()-t),flush=True); sys.exit()
 f0,f1,st,pct,smp=[int(x) for x in sys.argv[3:8]]; out=sys.argv[8] if len(sys.argv)>8 else 'fg'
 he=rn=gt=pc=dr=None; shoes=[]; SHD=[]
 he=courier(BURNT)
@@ -79,8 +79,12 @@ if SH=='H':                        # his two empty shoes
         if o.parent not in shoes: o.hide_render=True; o.hide_viewport=True
 if SH=='K':                        # her fountain pen
     pen=link(bpy.data.objects.new('Pen',None)); b=bmesh.new(); H.tube(b,[(0,0,0),(0,0,.03),(0,0,.17)],[.002,.009,.010],10); bmesh.ops.recalc_face_normals(b,faces=b.faces); o=H._mesh_obj('PenM',b,sc.collection); T.finish(o,'PenM',tn('PenC','#2f62e8','#1b3192'),(0,0,0),(0,0,0),.003,True,0,pen)
-T.screen_space_outlines(cam,.55)
-R_.film_transparent=not FULL; R_.image_settings.color_mode='RGB' if FULL else 'RGBA'; sc.eevee.use_shadows=FULL; sc.eevee.taa_render_samples=smp; R_.resolution_x,R_.resolution_y=1920,1080; R_.resolution_percentage=pct; os_=O+out+'/'+SH; os.makedirs(os_,exist_ok=True)
+OLK=float(os.environ.get('OLK','0'))
+for o in bpy.data.objects:
+    if o.type=='MESH' and o.modifiers.get('Outline'): o['outline_base']=float(o.get('outline_base',o.modifiers['Outline'].thickness))*OLK
+if OLK: T.screen_space_outlines(cam,.55)
+else: [o.modifiers.remove(o.modifiers['Outline']) for o in bpy.data.objects if o.type=='MESH' and o.modifiers.get('Outline')]
+R_.film_transparent=not FULL; R_.image_settings.color_mode='RGB' if FULL else 'RGBA'; sc.eevee.use_shadows=True; sc.eevee.taa_render_samples=smp; R_.resolution_x,R_.resolution_y=1920,1080; R_.resolution_percentage=pct; os_=O+out+'/'+SH; os.makedirs(os_,exist_ok=True)
 def pr(p):
     try: v=w2c(sc,cam,V(p))
     except ZeroDivisionError: return [0,0,-1]
@@ -106,6 +110,8 @@ def fall(t,T0,x,y,spin,rest,k=.30):    # a shoe dropping out of the sky, two sma
         if u<tf: return V((x+.10*j+.10*u/tf,y+.03*j,z0+v*u-.5*G9*u*u)),rest+spin*(.35-.12*j)*math.sin(math.pi*u/tf)
         u-=tf; v*=.42
     return V((x+.30,y+.09,z0)),rest
+import photo,station; photo.rest([o for o in bpy.data.objects if o not in set(station.HELD)])
+if not FULL: depth.cast_shadows(sc,T,station.HELD)
 for f in range(f0,min(f1,N[SH]),st):
     fn=os_+'/%04d.png'%f
     if os.path.exists(fn) and os.path.exists(fn[:-3]+'json'): continue
@@ -166,7 +172,7 @@ for f in range(f0,min(f1,N[SH]),st):
         for o,s,sx in zip(B_,'LR',(1,-1)): p=he.pt('hand.'+s,.85); o.location=p+V((sx*-.0,.02,-.315)); o.rotation_euler=(.10*math.sin(t*3+sx)+.5*fl,0,math.pi)
         rs=1-ez((t-1.45)/.35); r_=P(STAND,uaL=D(.25,.35,-1),faL=D(.9,-.75,-.35),uaR=D(.25,-.35,-1),faR=D(.9,.75,-.45),head=(-6,0,0)); rn.express('neutral',blink=bl_(t,(.9,))); rset(rn,r_,(0,lp(3.45,2.95,rs) if t<1.86 else 9.,.15),0)
     if SH=='C':
-        lk=ez((t-.9)/.4)*(1-ez((t-2.35)/.55)); aw=ez((t-2.35)/.6); z=float(ground(1.15,-12.95)); gt.set((1.15,-12.95,z),8,yaw=lp(0,-28,lk)+66*aw,pitch=-6*lk+4*aw,chew=t*9*(1-.9*lk) if lk<.5 else 0,blink=bl_(t,(1.2,3.3))>.3,k=.92); q=shadow((1.15,-12.95,z),.9,.3); fx['sh']+=[q] if q else []
+        lk=ez((t-.9)/.4)*(1-ez((t-2.35)/.55)); aw=ez((t-2.35)/.6); z=float(ground(1.15,-12.95)); gt.set((1.15,-12.95,z),8,yaw=lp(0,-28,lk)+66*aw,pitch=-6*lk+4*aw,chew=t*9*(1-.9*lk) if lk<.5 else 0,blink=bl_(t,(1.2,3.3))>.3,k=.92,lean=.8*math.atan(SL)); q=shadow((1.15,-12.95,z),.9,.3); fx['sh']+=[q] if q else []
     camera(f); bpy.context.view_layer.update()
     for k in ('clk','hair','hz','dr'):          # these were measured with the previous camera: measure again
         pass

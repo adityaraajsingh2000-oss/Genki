@@ -1,5 +1,6 @@
 # Chapter 1 cast: courier Volt (before / after the first strike), Oma Ren, the goat, parcel + rubber boots
 from street import *
+import depth; depth.install(T)
 import vhair
 sh=H._shade_for; ss=H._sstep
 tn=lambda n,c,s_,**k:T.toon(n,c,shade=sh(c,s_),rim=True,**k)
@@ -21,7 +22,7 @@ def patched(fix,hairfn=None,gap=None):
     def snap(name='neutral',amt=1.,grin=0.,blink=0.,look=0.):
         b=1. if blink>.35 else 0.; _ex(name,amt,grin,b,look)
         for k in ('catch_L','catch_R'): v.h['face'][k].hide_render=b>0
-    v.express=snap; return v
+    v.express=snap; depth.glossy_eyes(T,v); return v
 def hide(v,*ks):
     for k in ks:
         o=v.h['clothes'].get(k); 
@@ -42,6 +43,7 @@ def rbox(bm,c,s,bev=.012):
 def courier(burnt=False):
     O_='#ef6a3a'
     def fix(m):
+        m['skin']=tn('C_Skin',depth.SKIN,'#b98aa6'); m['skin_line']=T.flat('C_SkinLine','#b07a72')
         kw=dict(base=soot(O_,.50,5.)) if burnt else {}
         m['jacket']=tn('C_Jacket',O_,'#8f2f4a',**kw); m['band']=tn('C_Band','#7a2f3f','#4a1f38'); m['jink']=T.flat('C_JInk','#4a1626'); m['lining']=tn('C_Lining','#fff0d8','#c9a0a8')
         if burnt: m['pants']=tn('C_Pants','#3d5a80','#24325e',base=soot('#3d5a80',.56,6.)); m['tee']=tn('C_Tee','#f6f4fc','#aaa4d8',base=soot('#f6f4fc',.60,8.))
@@ -75,7 +77,7 @@ def courier(burnt=False):
                 b=bmesh.new(); bmesh.ops.create_uvsphere(b,u_segments=20,v_segments=12,radius=1.); 
                 for w in b.verts: w.co=V((x-.012+w.co.x*.020,-.186+w.co.y*.030,.036+w.co.z*.020))
                 q=H._mesh_obj('C_Toe',b,v.h['collection']); T.finish(q,q.name,v.h['materials']['skin'],(0,0,0),(0,0,0),.004,True,0,None); H.bone_parent(q,v.rig,'foot.'+s); v.toe=q
-        ink=T.flat('C_Soot','#4b4560')         # soot smudges on the cheeks and forehead
+        ink=T.flat('C_Soot','#5a4640')         # soot smudges on the cheeks and forehead
         hd,col=v.h['head'],v.h['collection']; r=random.Random(5)
         for i,(cu,cv,w,h_) in enumerate(((.165,-.075,.030,.017),(-.19,-.03,.022,.026),(-.115,.150,.030,.013),(.05,-.165,.022,.010),(.20,.045,.014,.018))):
             n_=36; q=[r.uniform(0,6.28) for _ in range(3)]; P_=[(cu+w*math.cos(a)*(1+.20*math.sin(3*a+q[0])+.13*math.sin(5*a+q[1])),cv+h_*math.sin(a)*(1+.20*math.sin(2*a+q[2])+.13*math.sin(7*a+q[0]))) for a in [6.2832*k/n_ for k in range(n_)]]
@@ -158,10 +160,10 @@ class Goat:
             add('G_Ear',lambda b:H.loft(b,[(sx*.085,.0,.14),(sx*.16,.0,.13),(sx*.245,.01,.085)],[(0,.026,.016),(.08,.044,.018),(.17,.006,.006)],n=12,segs=14,hint=(0,0,1)),w,.007,s.hd)
             def e(b,r_,o_): bmesh.ops.create_uvsphere(b,u_segments=20,v_segments=12,radius=1.); [setattr(q,'co',V((sx*(.078+o_)+q.co.x*.022,-.115+q.co.y*r_[0],.155+q.co.z*r_[1]))) for q in b.verts]
             for n_,r_,o_,m_ in (('G_E0',(.036,.036),.004,ink),('G_E1',(.029,.029),.0085,wh),('G_E2',(.020,.0075),.0125,ink)): q=add(n_,lambda b:e(b,r_,o_),m_,0,s.hd)
-            s.lid=getattr(s,'lid',[])+[add('G_Lid',lambda b:e(b,(.039,.039),.0165),w,.004,s.hd)]; add('G_Nos',lambda b:(bmesh.ops.create_uvsphere(b,u_segments=12,v_segments=8,radius=1.),[setattr(q,'co',V((sx*.030+q.co.x*.010,-.322+q.co.y*.010,.052+q.co.z*.007))) for q in b.verts]),ink,0,s.hd)
+            s.lid=getattr(s,'lid',[])+[add('G_Lid',lambda b:e(b,(.039,.039),.0165),w,.004,s.hd)]; add('G_Nos',lambda b:(bmesh.ops.create_uvsphere(b,u_segments=12,v_segments=8,radius=1.),[setattr(q,'co',V((sx*.026+q.co.x*.009,-.304+q.co.y*.008,.046+q.co.z*.006))) for q in b.verts]),ink,0,s.hd)
         s.scale=1.
-    def set(s,loc,rot,yaw=0.,pitch=0.,chew=0.,blink=False,roll=0.,k=1.):
-        s.root.location=loc; s.root.rotation_euler=(0,0,math.radians(rot)); s.root.scale=(k,)*3; s.hd.rotation_euler=(math.radians(pitch),math.radians(roll),math.radians(yaw)); s.jaw.location=(.016*math.sin(chew),0,-.010*(1-math.cos(chew))); 
+    def set(s,loc,rot,yaw=0.,pitch=0.,chew=0.,blink=False,roll=0.,k=1.,lean=0.):
+        s.root.location=loc; s.root.rotation_euler=(lean,0,math.radians(rot)); s.root.scale=(k,)*3; s.hd.rotation_euler=(math.radians(pitch),math.radians(roll),math.radians(yaw)); s.jaw.location=(.016*math.sin(chew),0,-.010*(1-math.cos(chew))); 
         for l in s.lid: l.hide_render=not blink
 # ---------------------------------------------------------------- props
 def boot(name,sx,mat,sole):

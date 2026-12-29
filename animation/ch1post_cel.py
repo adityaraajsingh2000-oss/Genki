@@ -1,0 +1,96 @@
+# Chapter 1 composite: python ch1post.py <shot> [frame ...]   (frames -> ch1/still, none -> ch1/<shot>.mp4);  FG=t uses the test frames
+import sys,json,os,subprocess,math,numpy as np,cv2; sys.path.insert(0,'/root/w/proj/demo'); import cpost as K, post as Q
+from cpost import *; O=B+'ch1/'; FG=os.environ.get('FG','fg'); FPS=24
+N=dict(A=120,B=108,C=92,D=104,E=96,F=84,G=30,H=126,I=168,J=124,K=138,L=96,M=132)
+CAP=dict(A=[(.35,2.3,"You're nineteen."),(2.4,4.9,'You deliver parcels.')],B=[(.2,2.3,'You have never missed a day.'),(2.5,4.4,'Not once.')],C=[(1.95,3.75,'Nobody has ever noticed.')],D=[(.15,2.1,'Last stop: a weather station'),(2.1,4.25,'on a mountain with no road.')],
+ E=[(.3,1.9,'You knock.'),(2.75,3.95,'4:44 in the afternoon.')],F=[(.3,1.5,'Blue sky.'),(1.55,3.1,'Not one cloud.')],G=[],H=[],I=[(.3,1.85,'Three hundred million volts.'),(1.95,3.4,"You check if you're dead."),(3.5,4.5,"You're not."),(4.65,6.9,'You check again.')],
+ J=[(.45,1.95,'An old woman opens the door.'),(2.0,3.3,'She looks at the crater.'),(3.4,5.1,'She looks at you.')],K=[(1.4,3.05,'"You\'re late," she says.'),(3.3,5.65,'And she signs for the parcel.')],L=[(.15,2.0,'Inside: one pair of rubber boots.'),(2.1,3.9,'Your size.')],M=[(.2,1.70,'"How did you..."')])
+_p={}
+def plate(s):
+    if s not in _p: _p[s]=(cv2.imread(O+'p_%s.png'%s,1)[...,:3].astype(np.float32)/255,json.load(open(O+'p_%s.json'%s)))
+    return _p[s]
+def bg(s,cm):
+    im,q=plate(s); S=np.diag([1.,-1.,-1.]); Kp=np.array([[q['f'],0,q['w']/2],[0,q['f'],q['h']/2],[0,0,1.]]); ff=cm['f']; Kf=np.array([[ff,0,W/2],[0,ff,H/2],[0,0,1.]]); M=Kf@S@np.array(cm['R']).T@np.array(q['R'])@S@np.linalg.inv(Kp); return cv2.warpPerspective(im,M,(W,H),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE).clip(0,1)
+def puffs(im,c,R,t,rate=5,life=2.2,seed=1,col='#6d6488',dark='#4a4166',a=1.,wind=.35,up=2.6,t0=0.):
+    """toon smoke: round puffs born at c, rising, growing and thinning out"""
+    r=np.random.default_rng(seed); lay=[]
+    for i in range(int((t+life)*rate)+1):
+        b=i/rate-life+r.uniform(0,1/rate); u=(t-b)/life; q=r.uniform(-1,1,4)
+        if u<=0 or u>=1 or b<t0: continue
+        lay.append((c[0]+q[0]*R*.5+(wind*u+.25*math.sin(u*5+q[1]*3)*u)*R*2,c[1]-up*R*u**.8,R*(.28+.62*u)*(1+.25*q[2])*min(1,(1-u)*1.7)**.7,1.))
+    for g,cl in ((1.10,dark),(1.,col)):
+        m=L0(); [cv2.circle(m,Q.P((x,y)),int(max(1,z*g)*8),float(al),-1,cv2.LINE_AA,3) for x,y,z,al in lay]; im=over(im,m*a*.92,C(cl))
+    m=L0(); [cv2.circle(m,Q.P((x-z*.22,y-z*.25)),int(max(1,z*.55)*8),float(al),-1,cv2.LINE_AA,3) for x,y,z,al in lay]; return over(im,m*a*.55,C('#a79fc4'))
+def steam(im,c,t,s,a=1.,n=3):          # thin wisps curling off his hair
+    m=L0()
+    for j in range(n):
+        pr=None
+        for i in range(34):
+            u=i/33; q=(c[0]+(math.sin(u*6-t*3+j*2.1)*(.05+.22*u)+(j-1)*.16+.22*u*u)*s,c[1]-u*1.1*s)
+            if pr is not None: line(m,pr,q,s*(.02+.10*u),.6*(1-u)**1.1*min(1,u*7))
+            pr=q
+    return over(im,cv2.GaussianBlur(m,(0,0),max(1,s*.02))*a,C('#f4f0ff'))
+def arcs(im,c,R,f,n=4,a=1.,hold=2):
+    z=np.random.default_rng(f//hold); m=L0()
+    for b in z.uniform(0,6.28,n): p=np.array(c)+np.array([math.cos(b),math.sin(b)])*R*z.uniform(.35,.7); d=b+z.uniform(-1.2,1.2); bolt(m,z,p,p+np.array([math.cos(d),math.sin(d)])*R*z.uniform(.4,.9),z.uniform(3,6),.25,.4)
+    return zap(im,m,a,24)
+def dust(im,c,t,R,seed,col='#e9d9bf'):  # quick ring of dust when something lands
+    if t<0 or t>.7: return im
+    r=np.random.default_rng(seed); u=t/.7; m=L0()
+    for i in range(11): b=math.pi*(1+i/10)*1.; d=R*(.5+1.1*(1-(1-u)**3))*r.uniform(.8,1.15); cv2.circle(m,Q.P((c[0]+math.cos(b)*d,c[1]+math.sin(b)*d*.28)),int(R*(.24*(1-u)+.02)*r.uniform(.4,1.5)*8),1.,-1,cv2.LINE_AA,3)
+    return over(im,m*(.85-u*.6),C(col))
+def tag(im,s,num,t,t0):
+    u=(t-t0)/.22
+    if u<=0: return im
+    return paste(im,tx(s+'  '+num,46,track=3),1560,92,min(1,u),max(.05,back(u)))
+SUM=None
+def cam0():                            # the wide view of shot A at its end (also used for the strike)
+    return json.load(open(O+FG+'/A/0119.json')) if os.path.exists(O+FG+'/A/0119.json') else json.load(open(O+FG+'/A/0110.json'))
+def frame(s,f):
+    t=f/FPS; fx={}
+    if s=='G':
+        q=cam0(); im=bg('A',q['cam']); c=np.array(q['cr'][:2]); z=max(0,1-abs(t-.40)/.05)
+        im=im*(1-.45*ez((t-.12)/.2)); 
+        if t>.38:
+            k=int((t-.38)*24)//3; m=L0(); r=np.random.default_rng(60+k); w=max(3,24*(1-(t-.38)/1.0)); bolt(m,r,(c[0]+130,-60),(c[0],c[1]+4),w,.16,1.); bolt(m,r,(c[0]+130,-60),(c[0],c[1]+4),w*.5,.22,.8); im=scr(im,radial(c,520)*.8,C('#a9c8ff')); im=zap(im,m,1.,52); im=scr(im,L0()+[.55,.15,.38,.10,.3][min(k,4)],C('#dfeaff')); im=xf(im,1.03,14*math.sin(f*2.3),12*math.cos(f*3.1)); im=scr(im,radial(c,60+900*ez((t-.5)/.6)),C('#ffffff'))
+        im=Q.grade(im,f,'Z'); w=ez((t-.85)/.25); return im*(1-w)+C('#fbfdff')*w
+    p=O+FG+'/%s/%04d'%(s,f); a=cv2.imread(p+'.png',-1).astype(np.float32)/255; a=a if a.shape[1]==W else cv2.resize(a,(W,H),interpolation=cv2.INTER_CUBIC).clip(0,1); fx=json.load(open(p+'.json')); pm=abs(fx['cr'][1]-fx['cr1'][1])
+    if s=='D': im=a[...,:3]; im=np.clip(im+(im-cv2.GaussianBlur(im,(0,0),1.6))*.5,0,1)
+    else:
+        im=bg(s,fx['cam'])
+        if fx['sh']: m=L0(); [poly(m,q) for q in fx['sh']]; im=im*(1-.52*cv2.GaussianBlur(np.clip(m,0,1),(0,0),2 if s=='A' else 4)[...,None]*np.array([.42,.72,.82],np.float32))
+        if s=='H': im=puffs(im,fx['cr'],pm*.95,t+2.2,6,2.6,3)
+        if s=='J': im=puffs(im,(fx['cr'][0]-300,fx['cr'][1]),pm*.35,t+2,2.4,2.4,5,a=.7)
+        im=im*(1-a[...,3:])+a[...,:3]*a[...,3:]
+    if s=='E' and t>3.05: u=t-3.05; im=scr(im,radial(fx['clk'][:2],300)*.35*max(0,1-u/.35),C('#fff3c0'))
+    if s=='F':
+        h=ez((t-1.9)/.7); 
+        if fx['pop']>0: im=arcs(im,(fx['hair'][0],fx['hair'][1]+30),165,f,5,1.); im=scr(im,radial(fx['hair'][:2],330)*.35,C('#5aa8ff'))
+        elif h>0 and (f//2)%4 in (0,1): im=arcs(im,fx['hair'][:2],150,f,2,.8*h)
+        im=xf(im,1+.0*h,2.5*h*math.sin(f*2.2)*(t>2.6),2*h*math.cos(f*2.9)*(t>2.6))
+    if s=='H':
+        im=puffs(im,(fx['cr'][0]-pm*.3,fx['cr'][1]+pm*.15),pm*.42,t+3,3.2,2.2,9)
+        for i in range(2): im=dust(im,fx['lp'][i][:2],fx['land'][i],150,i+4); q=max(0,1-abs(fx['land'][i]-.05)/.12)*(fx['land'][i]>0); im=xf(im,1.0+.012*q,0,9*q*math.sin(f*3.)) if q>0 else im
+    if s=='I': sz=abs(fx['hair'][1]-fx['hz'][1])*1.7+90; im=steam(im,(fx['hair'][0],max(60,fx['hair'][1]-40)),t,sz*1.3,.85); im=puffs(im,(330,1130),130,t+3,1.6,2.8,12,a=.75); im=puffs(im,(1640,1140),120,t+3,1.4,2.8,15,a=.7); im=arcs(im,(fx['hair'][0],fx['hair'][1]-90),190,f,2) if (f//2)%23 in (0,1,5) or 5.78<t<5.95 else im
+    if s in 'JM': im=steam(im,(fx['hair'][0],max(40,fx['hair'][1]-50)),t,300,.8); im=arcs(im,(fx['hair'][0],fx['hair'][1]-60),150,f,2) if (f//2)%27 in (3,4,9) else im
+    if s=='M' and fx['slam']>0: u=fx['slam']; im=dust(im,(fx['dr'][0],fx['dr'][1]+260),u,120,3,'#fff4e0'); q=max(0,1-u/.25); im=xf(im,1+.02*q,12*q*math.sin(f*2.7),9*q*math.cos(f*3.3))
+    im=Q.grade(im,f,'Z')
+    if s=='B': im=tag(im,'DAYS MISSED','0',t,.5)
+    if s=='C': im=tag(im,'THANK-YOUS','0',t,2.35)
+    if s=='M':
+        k=ez((t-3.35)/.3); im=im*(1-.45*k); 
+        if t>3.4:
+            n=0 if t<3.95 else 1; u=(t-3.95)/.2; im=paste(im,tx('STRIKES',58,col=(125,240,255),track=10),W/2,800,k); z=1+.5*max(0,1-u) if n else 1.; im=paste(im,tx('%04d'%n,150,col=(255,214,74),track=10),W/2,935,k,z); im=scr(im,radial((W/2,935),420)*.5*max(0,1-max(0,u)*.7)*n,C('#5aa8ff'))
+    for a0,a1,c in CAP[s]:
+        if a0<=t<a1: u=min(1,(t-a0)/.14); im=paste(im,tx(c,66),W/2,H-112+14*(1-ez(u)),ez(u)*(1-ez((t-a1+.08)/.08)))
+    if s=='A' and t<.4: im=im*ez(t/.4)
+    if s=='H' and t<.9: k=1-ez((t-.15)/.75); im=im*(1-k)+C('#fbfdff')*k
+    if s=='M' and t>5.1: im=im*(1-ez((t-5.1)/.36))
+    return im
+if __name__=='__main__':
+    s=sys.argv[1]; os.makedirs(O+'still',exist_ok=True)
+    if len(sys.argv)>2: [cv2.imwrite(O+'still/%s_%04d.jpg'%(s,int(f)),fin(frame(s,int(f)),int(f)),[1,93]) for f in sys.argv[2:]]
+    else:
+        e=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','bgr24','-s','1920x1080','-r','24','-i','-','-c:v','libx264','-preset','veryfast','-threads','1','-crf','10','-pix_fmt','yuv444p',O+s+'.mp4'],stdin=subprocess.PIPE)
+        for f in range(N[s]): e.stdin.write(fin(frame(s,f),f).tobytes())
+        e.stdin.close(); e.wait(); print('POST',s)
