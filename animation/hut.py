@@ -1,6 +1,6 @@
 # Ren's room inside the weather station.   +Y: back wall with door (left) and window (right)
 from kit2 import *; from detail import *
-def hut(g,door=True):
+def hut(g,photo=True):
     WD='#8a5a4a'; DK='#5a3a34'; r=random.Random(14)
     g.box(-3.,3.,-3.6,1.7,-.12,0,'#7a4a3c')
     for i in range(24): x=-3+i*.25; g.box(x-.004,x+.004,-3.6,1.7,0,.002,'#3a2430')
@@ -30,8 +30,9 @@ def hut(g,door=True):
     for x in (-2.72,-2.52): g.cyl(x,1.42,0,.02,.07,'#c07a2c',12); g.cyl(x,1.45,.02,.34,.058,'#ffc93a',14,.066); ball(g,x,1.36,.05,.06,'#ffc93a',10,.8)
     g.box(-3.02,3.02,1.60,1.86,2.60,2.74,DK); [g.box(min(x,x-s*.14),max(x,x-s*.14),-3.6,1.7,2.60,2.74,DK) for x,s in ((3.02,1),(-3.02,-1))]
     for y,z,w,h,c in ((-.30,1.52,.52,.40,'#a8cfe8'),(.32,1.70,.30,.36,'#ffe0a0'),(.34,1.28,.26,.24,'#b8dca8'),(-.92,1.62,.34,.44,'#f3b0a0')):      # the photo wall
+        if not photo and y==-.30: continue
         g.box(2.955,3.0,y-w/2,y+w/2,z-h/2,z+h/2,DK); g.box(2.945,2.96,y-w/2+.03,y+w/2-.03,z-h/2+.03,z+h/2-.03,'#fff8ea'); g.box(2.938,2.95,y-w/2+.05,y+w/2-.05,z-h/2+.05,z+h/2-.05,c); g.box(2.934,2.945,y-w/2+.05,y+w/2-.05,z-h/2+.05,z-h*.18,'#6aa552')
-    for y,c,h in ((-.44,'#ffc93a',.16),(-.32,'#5a4a6c',.19),(-.18,'#e2574c',.18)): g.box(2.930,2.936,y-.032,y+.032,1.36,1.36+h*.65,c); g.box(2.928,2.936,y-.022,y+.022,1.36+h*.65,1.36+h,'#f3c9a0')
+    for y,c,h in ((-.44,'#ffc93a',.16),(-.32,'#5a4a6c',.19),(-.18,'#e2574c',.18)) if photo else (): g.box(2.930,2.936,y-.032,y+.032,1.36,1.36+h*.65,c); g.box(2.928,2.936,y-.022,y+.022,1.36+h*.65,1.36+h,'#f3c9a0')
     g.box(2.80,3.0,-1.3,.6,1.02,1.055,WD); [g.cyl(2.90,y,1.055,1.055+h,q,c,14) for y,h,q,c in ((-1.1,.16,.05,'#5fae9f'),(-.95,.10,.06,'#ffc93a'),(.10,.13,.045,'#4a6aa8'),(.45,.17,.05,'#e2574c'))]; leafpot(g,2.90,-.35,1.055,.05,19,'#f7efe0',.08,.16,True)
     for y in (-2.0,-1.75): g.cyl(2.92,y,0,1.7,.014,WD,8); ring(g,2.90,-1.88,1.75,.16,.012,DK,'x',20,6); [g.box(2.895,2.905,-1.88-.15+.05*q,-1.88-.147+.05*q,1.62,1.88,'#e6e0ee') for q in range(1,6)]; g.box(2.78,2.99,-2.2,-1.55,.0,.42,'#d9a066')
     n=70; g.poly([(1.45*math.cos(6.2832*q/n),-.05+1.15*math.sin(6.2832*q/n),.006) for q in range(n)],[tuple(range(n))],'#4a6aa8'); g.poly([(1.28*math.cos(6.2832*q/n),-.05+1.0*math.sin(6.2832*q/n),.009) for q in range(n)],[tuple(range(n))],'#ffe0a0'); g.poly([(1.12*math.cos(6.2832*q/n),-.05+.86*math.sin(6.2832*q/n),.012) for q in range(n)],[tuple(range(n))],'#e2574c')      # round rug
