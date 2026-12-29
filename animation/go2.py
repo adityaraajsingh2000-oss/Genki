@@ -40,7 +40,9 @@ if not test and len(sys.argv) > 2: JOBS = [j for j in JOBS if j[1] in sys.argv[2
 for j in JOBS:
     left = END - time.time()
     if left < 45: break
-    if not test and done(j) >= j[2]: continue
+    if not test and done(j) >= j[2]:
+        if not os.path.exists(clip(j)): pack(j)
+        continue
     t = time.time(); a = done(j); m = str(j[2] // 2)
     log = open('%s/log_%s.txt' % (R, j[1]), 'a')
     p = subprocess.Popen([B, '-b', '--factory-startup', '--python-exit-code', '1', '--python', R + '/wrap.py', '--', j[0], j[1], m if test else '0', m if test else '999', '1', '100', '16', 'test' if test else 'f16'], stdout=log, stderr=log)
