@@ -5,7 +5,9 @@ ROOF=SH[0]=='R'; VOID=SH=='VE'; CS=['#e2574c','#ffc93a','#5fae9f','#4a90c8','#f0
 if ROOF: start((-.62,-.38,.50),sun=5.2,sky=.55,scol='#ffdca0',wcol='#8fa8e0',hcol='#c9c4dc',gcol='#8a7a80')
 elif VOID: start((-.3,-.8,.5),sun=.0,sky=.03,scol='#ffe2b0',wcol='#4a5a9a',hcol='#3a3a5c',gcol='#1a1a30')
 else: start((-.55,-.60,.50),sun=4.6,sky=.52,scol='#ffc890',wcol='#8f9fd8',hcol='#c9b8d0',gcol='#8a6a78')
-he=Volt(); he.kk=1.; VS=[he]; HAND=lambda v,s='R',a=.9: rpt(v,'hand.'+s,a); STD=P(P(),**SQ,uaL=D(.10,.32,-1),faL=D(.35,.0,-1),uaR=D(.10,-.32,-1),faR=D(.35,.0,-1),fiL=.4,fiR=.4); SIT=dict(thL=D(1,.14,-.10),shL=D(.10,.0,-1),thR=D(1,-.14,-.10),shR=D(.10,.0,-1))
+he=Volt(); he.kk=1.; VS=[he]; HAND=lambda v,s='R',a=.9: rpt(v,'hand.'+s,a); STD=P(P(),**SQ,uaL=D(.10,.32,-1),faL=D(.35,.0,-1),uaR=D(.10,-.32,-1),faR=D(.35,.0,-1),fiL=.4,fiR=.4); SITZ=.02; SIT=dict(thL=D(1,.14,-.10),shL=D(.10,.0,-1),thR=D(1,-.14,-.10),shR=D(.10,.0,-1))
+def CLM():
+    m,nt=newmat('ClM'); ge=nt.nodes.new('ShaderNodeNewGeometry'); d=T._vm(nt,'DOT_PRODUCT',ge.outputs['Normal'],V((-.6,-.35,.72))).outputs['Value']; r=nt.nodes.new('ShaderNodeValToRGB'); e=r.color_ramp.elements; e[0].position=.30; e[0].color=T.lin('#b4cbee'); e[1].position=.62; e[1].color=T.lin('#ffffff'); nt.links.new(T._maprange(nt,d,-1,1,0,1),r.inputs[0]); emit(nt,r.outputs[0]); return m
 def tower(g,x,y,w,d,h,c,r,z0=-22.):          # a city block with real windows, ledges and roof clutter
     g.box(x-w/2,x+w/2,y-d/2,y+d/2,z0,h,c); dk=[k*.6 for k in T.lin(c)[:3]]; g.box(x-w/2-.15,x+w/2+.15,y-d/2-.15,y+d/2+.15,h-.5,h,dk); n=max(2,int(w/1.9)); gl=r.choice(('#9fd0ea','#7fb0d8','#ffe2a0'))
     zz=max(z0,h-16.)
@@ -26,14 +28,14 @@ if ROOF:
     g.box(-X,X,Y0,Y1,-.3,0,'#a89a98'); [g.box(-X+.02+i*1.1,-X+1.09+i*1.1,Y0+.02+j*1.1,Y0+1.09+j*1.1,0,.006,r.choice(('#b0a4a0','#a89a98','#b8aca6'))) for i in range(8) for j in range(7)]
     for a in ((-X,X,Y1-.22,Y1),(-X,-X+.22,Y0,Y1),(X-.22,X,Y0,Y1)): g.box(*a,0,.52,'#c8685a'); g.box(a[0]-.05,a[1]+.05,a[2]-.05,a[3]+.05,.52,.60,'#f1ede0')
     # stair hut with the door he uses
-    g.box(1.75,3.75,1.7,3.5,0,2.55,'#e8c890'); g.box(1.6,3.9,1.55,3.65,2.55,2.70,'#c8685a'); g.box(2.25,3.15,1.64,1.71,0,2.08,'#f1ede0'); DOORP=(2.32,1.665,0); ring(g,2.7,1.60,2.30,.12,.015,'#5a4a4a','y',18,6); [g.box(1.75+.25*k,1.752+.25*k+.006,1.695,1.70,0,2.55,'#c8a870') for k in range(8)]
+    g.box(1.75,3.75,1.7,3.5,0,2.55,'#e8c890'); g.box(1.6,3.9,1.55,3.65,2.55,2.70,'#c8685a'); g.box(2.25,3.15,1.64,1.71,0,2.08,'#f1ede0'); g.box(2.32,3.08,1.636,1.641,.01,2.01,'#1c1830'); DOORP=(2.32,1.665,0); ring(g,2.7,1.60,2.30,.12,.015,'#5a4a4a','y',18,6); [g.box(1.75+.25*k,1.752+.25*k+.006,1.695,1.70,0,2.55,'#c8a870') for k in range(8)]
     g.box(-3.7,-2.7,2.3,3.3,0,.85,'#b8b4c0'); [g.box(-3.62,-2.78,2.285,2.30,.12+.09*k,.16+.09*k,'#7a7688') for k in range(7)]; g.cyl(-3.2,2.8,.85,.95,.38,'#4a465a',22); [g.box(-3.2-.34,-3.2+.34,2.78+a,2.80+a,.95,.965,'#c8d4d8') for a in (-.2,0,.2)]
     for x,y,h in ((-1.55,3.4,1.25),(-1.25,3.5,.95),(.85,3.45,1.10)): g.cyl(x,y,0,h,.085,'#8a7a78',16); g.cyl(x,y,h,h+.05,.13,'#6a5a5c',16); g.cyl(x,y,h+.12,h+.20,.17,'#6a5a5c',16,.03); g.cyl(x,y,0,.06,.15,'#6a5a5c',16)
     g.cyl(-2.15,3.6,0,2.3,.022,'#5a5468',8); ring(g,-2.15,3.46,1.9,.27,.018,'#f1ede0','y',24,6); disc(g,-2.15,3.47,1.9,.27,'#d8d4e0',26); ball(g,-2.15,3.26,1.9,.03,'#e2574c',8)
     g.cyl(-4.0,-.6,.0,1.9,.03,'#7a5a4a',8); g.cyl(-4.0,3.2,.0,1.9,.03,'#7a5a4a',8); g.box(-4.004,-3.996,-.6,3.2,1.84,1.848,'#f1ede0')
     for y,c,w,h in ((-.2,'#e2574c',.42,.62),(.45,'#f1ede0',.55,.80),(1.15,'#ffc93a',.40,.58),(1.75,'#4a90c8',.5,.74),(2.45,'#f08ab0',.4,.6)): g.box(-4.005,-3.990,y,y+w,1.86-h,1.86,c); [g.box(-4.02,-3.98,y+q*w-.015,y+q*w+.015,1.82,1.90,'#c98a5a') for q in (.1,.9)]
     for x,y,s in ((3.5,-.2,.9),(3.75,.55,1.1),(-1.95,2.85,.8)): leafpot(g,x,y,0,.17*s,int(x*9)+30,'#c8574f',.30*s,.40*s)
-    g.box(-.62,.62,.62,1.14,.34,.42,'#8a5a4a'); [g.box(-.62,.62,.62+.18*k,.62+.18*k+.15,.42,.45,'#b87850') for k in range(3)]; [g.box(s*.50-.04,s*.50+.04,.66,1.10,0,.34,'#5a3a34') for s in (-1,1)]     # his bench
+    g.box(-.62,.62,.62,1.14,.39,.47,'#8a5a4a'); [g.box(-.62,.62,.62+.18*k,.62+.18*k+.15,.47,.50,'#b87850') for k in range(3)]; [g.box(s*.50-.04,s*.50+.04,.66,1.10,0,.39,'#5a3a34') for s in (-1,1)]     # his bench
     g.box(1.10,1.50,.75,1.15,0,.30,'#d9a066'); g.cyl(1.24,.92,.30,.40,.05,'#e2574c',14); ring(g,1.305,.92,.35,.028,.008,'#e2574c','y',12,5)
     disc(g,0,0,0,.0,'#000000',3) if 0 else None; q=random.Random(5); [g.cyl(.0+.62*q.random()*math.cos(a),-1.1+.62*q.random()*math.sin(a),.006,.0085,.22*q.uniform(.5,1.),'#4a3f4c',14) for a in np.arange(0,6.28,.35)]      # years of scorch
     g.make('Roof',dmat('DSet'),dink(),0)
@@ -43,8 +45,8 @@ if ROOF:
     if SH=='RE':                              # a cloud shaped like the mountain, with two small people on it
         def cl(g):
             q=random.Random(4)
-            for i in range(150): a=q.uniform(-1,1); top=(1-abs(a))**.8; z=top*q.uniform(.0,1.); rr=q.uniform(.9,1.7)*(1.15-.6*z); ball(g,a*17,q.uniform(-1,1),z*11.5,rr*1.3,'#ffffff',14,.75)
-        CL=obj(cl,'Cloud',(2.,140,50)); CL.data.materials.clear(); CL.data.materials.append(glowmat('ClM','#f6f9ff',1.15)[0]); CL.visible_shadow=False; CL.scale=(1.55,1,2.3); CL.location.z=46
+            for i in range(330): a=q.uniform(-1,1); top=(1-abs(a))**.8; z=top*q.uniform(.0,1.); rr=q.uniform(.9,1.7)*(1.15-.6*z); ball(g,a*17,q.uniform(-1,1),z*11.5,rr*1.3,'#ffffff',14,.75)
+        CL=obj(cl,'Cloud',(2.,140,50)); CL.data.materials.clear(); CL.data.materials.append(CLM()); CL.visible_shadow=False; CL.scale=(1.45,1,2.3); CL.location.z=46
         def two(g):
             for x,h,c in ((-1.05,2.9,0),(1.05,3.3,0)): g.cyl(x,0,0,h*.62,.62,'#3f5a9a',12,.40); ball(g,x,0,h*.80,.62,'#3f5a9a',14)
             g.poly([(-.35,-.1,1.7),(-.35,-.1,1.95),(2.7,-.1,3.6),(2.85,-.1,3.2)],[(0,1,2,3),(3,2,1,0)],'#3f5a9a') if 0 else None
@@ -117,12 +119,13 @@ def frame(f):
     if SH=='RB':
         u=t-.62; ST.upd(u,.29); hit=ez(u/.06)*(1-ez((u-.32)/.25)); q=mixp(P(STD,head=(-24,0,0),spine=(-4,0,0)),P(STD,uaL=D(.1,.9,-.35),faL=D(.2,.8,.5),uaR=D(.1,-.9,-.35),faR=D(.2,-.8,.5),fiL=.0,fiR=.0,head=(-30,0,0),spine=(-8,0,0)),hit); q=mixp(q,P(STD,head=(6,0,-18),uaR=D(.35,-.35,-1),faR=D(.85,.2,.7),fiR=.1),ez((u-.75)/.35)); he.set(q,(0,-1.1,0),0); mood(he,'flat' if u<0 else 'shock' if u<.36 else 'sleepy' if u<.9 else 'shy',blink=1. if .36<u<.52 else bl((2.3,))); p=(HAND(he,'L')+HAND(he,'R'))/2; sparks(V((0,-1.1,1.3)),t,.8*(u>0)*(1-ez((u-.9)/.6)),.42); [setattr(o,'location',(o.location.x,4.09+6*max(0,u-.05)**1.2,.60+5*max(0,u-.05))) for o in PG]; sh=.03*math.sin(t*70)*max(0,1-u/.4) if u>0 else 0; c_=V((lp(.9,.8,k)+sh,lp(-4.6,-4.3,k),.95)); return c_,look(c_,(0,-1.1,lp(1.55,1.35,ez((u-.4)/.6))),sh*20),lp(28,31,ez((u-.4)/.8)),3.4,5.
     if SH in('RC','RD','RE'):                 # the bench.  nobody sees this part
-        hp=P(head=(8,0,0),spine=(10+br,0,0),chest=(4,0,0),uaL=D(.55,.22,-1),faL=D(.95,-.40,-.25),uaR=D(.55,-.22,-1),faR=D(.95,.40,-.25),fiL=.45,fiR=.45,**SIT); LOC=(0,.80,.60-.93)
-        if SH=='RC': he.set(P(hp,head=(8-10*ez((t-1.6)/1.),0,0)),LOC,0); mood(he,'calm' if t<1.5 else 'soft' if t<3 else 'sad',blink=bl((1.1,3.2))); c_=V((lp(1.0,.3,k),lp(-4.3,-3.5,k),lp(1.6,1.25,k))); return c_,look(c_,(0,.8,lp(1.45,1.10,k))),lp(22,29,k),4.2,5.
-        if SH=='RD': u=ez((t-.3)/.7); hh=.045*damp(t-1.0,2.2,2.); he.set(P(hp,uaR=mixp(P(uaR=D(.55,-.22,-1)),P(uaR=D(.45,-.75,-.30-.0)),u)['uaR'] if 0 else D(lp(.55,.42,u),lp(-.22,-.72,u),lp(-1,-.22+hh,u)),faR=D(lp(.95,.95,u),lp(.40,-.10,u),lp(-.25,.0,u)),fiR=lp(.45,.0,u),head=(lp(8,-2,u),0,lp(0,24,u))),LOC,0); mood(he,'soft' if t<1.4 else 'smile',blink=bl((.5,1.9))); c_=V((lp(-.20,-.12,k),lp(-1.95,-1.75,k),1.32)); return c_,look(c_,(-.10,.8,1.17)),lp(31,33,k),2.6,3.2
-        he.set(P(hp,head=(-14,0,0),spine=(2+br,0,0)),(0,.80,.60-.93),180); mood(he,'soft'); CL.location.x=lp(3.2,1.2,k); TW.location.x=CL.location.x; c_=V((lp(-.25,-.15,k),lp(-2.7,-2.4,k),lp(1.05,1.0,k))); return c_,look(c_,(lp(.45,.38,k),20,lp(7.6,8.2,k))),lp(29,31,k),30,9.
+        hp=P(head=(8,0,0),spine=(10+br,0,0),chest=(4,0,0),uaL=D(.55,.22,-1),faL=D(.95,-.40,-.25),uaR=D(.55,-.22,-1),faR=D(.95,.40,-.25),fiL=.45,fiR=.45,**SIT); LOC=(0,.80,SITZ)
+        if SH=='RC' and os.environ.get('SIDE'): he.set(hp,LOC,0); print('FOOT',[tuple(round(x,2) for x in rpt(he,b,0)) for b in ('thigh.L','shin.L','foot.L') if b in he.M],list(he.M)[:30]); return V((2.4,-1.2,.8)),look(V((2.4,-1.2,.8)),(0,.6,.7)),35,3,8
+        if SH=='RC': he.set(P(hp,head=(8-10*ez((t-1.6)/1.),0,0)),LOC,0); mood(he,'calm' if t<1.5 else 'soft' if t<3 else 'sad',blink=bl((1.1,3.2))); c_=V((lp(1.0,.3,k),lp(-4.3,-3.5,k),lp(1.6,1.25,k))); return c_,look(c_,(0,.8,lp(1.50,1.18,k))),lp(22,29,k),4.2,5.
+        if SH=='RD': u=ez((t-.3)/.7); hh=.045*damp(t-1.0,2.2,2.); he.set(P(hp,uaR=mixp(P(uaR=D(.55,-.22,-1)),P(uaR=D(.45,-.75,-.30-.0)),u)['uaR'] if 0 else D(lp(.55,.42,u),lp(-.22,-.72,u),lp(-1,-.22+hh,u)),faR=D(lp(.95,.95,u),lp(.40,-.10,u),lp(-.25,.0,u)),fiR=lp(.45,.0,u),head=(lp(8,-2,u),0,lp(0,24,u))),LOC,0); mood(he,'soft' if t<1.4 else 'smile',blink=bl((.5,1.9))); c_=V((lp(-.20,-.12,k),lp(-1.95,-1.75,k),1.50)); return c_,look(c_,(-.10,.8,1.35)),lp(31,33,k),2.6,3.2
+        he.set(P(hp,head=(-14,0,0),spine=(2+br,0,0)),(0,.80,SITZ),180); mood(he,'soft'); CL.location.x=lp(-9.,-11.,k); TW.location.x=CL.location.x; c_=V((lp(-.25,-.15,k),lp(-2.7,-2.4,k),lp(1.25,1.2,k))); return c_,look(c_,(lp(.45,.38,k),20,lp(7.6,8.2,k))),lp(29,31,k),30,9.
     if SH=='RF':                              # a spark leaves his palm and goes off over the city
-        q_=ez((t-1.05)/.7); he.set(P(head=(lp(18,-12,q_),0,lp(8,-30,q_)),spine=(8-6*q_+br,0,0),chest=(3,0,0),uaL=D(.40,.25,-1),faL=D(.9,-.3,-.3),uaR=D(.62,-.12,-.72),faR=D(.95,.30,.42),fiL=.4,fiR=.05,**SIT),(0,.80,.60-.93),0); h=HAND(he,'R',1.)+V((0,-.02,.07)); a=max(0,t-.95); p=h+V((1.3*a**1.6,1.1*a**1.5,.75*a+.10*math.sin(a*9))); sparks(p,t,.95,.055); GLO.location=p+V((0,-.08,0)); GL.energy=1.6; mood(he,'focus' if t<1. else 'worried' if t<1.7 else 'scared',look=0,blink=bl((.6,))); c_=V((lp(-.55,-.60,k),lp(-1.35,-1.55,k),lp(1.42,1.46,k))); return c_,look(c_,(lp(-.05,.12,k),.6,lp(1.22,1.32,k))),lp(32,29,k),1.9,3.
+        q_=ez((t-1.05)/.7); he.set(P(head=(lp(18,-12,q_),0,lp(8,-30,q_)),spine=(8-6*q_+br,0,0),chest=(3,0,0),uaL=D(.40,.25,-1),faL=D(.9,-.3,-.3),uaR=D(.62,-.12,-.72),faR=D(.95,.30,.42),fiL=.4,fiR=.05,**SIT),(0,.80,SITZ),0); h=HAND(he,'R',1.)+V((0,-.02,.07)); a=max(0,t-.95); p=h+V((1.3*a**1.6,1.1*a**1.5,.75*a+.10*math.sin(a*9))); sparks(p,t,.95,.055); GLO.location=p+V((0,-.08,0)); GL.energy=1.6; mood(he,'focus' if t<1. else 'worried' if t<1.7 else 'scared',look=0,blink=bl((.6,))); c_=V((lp(-.55,-.60,k),lp(-1.35,-1.55,k),lp(1.60,1.64,k))); return c_,look(c_,(lp(-.05,.12,k),.6,lp(1.38,1.50,k))),lp(32,29,k),1.9,3.
     if SH=='RG':                              # back down, a little too fast
         w=t/N*24; on=ez((t+.5)/2.7); x,y=lp(.1,2.70,on),lp(.05,1.55,on); DR.rotation_euler=(0,0,-1.75*ez((t-1.0)/.5)); he.set(P(P(),**walk(t,10.5,.46),head=(2,0,-60*ez((t-.7)/.3)*(1-ez((t-1.4)/.3))),spine=(9,0,0)),(x,y,0),lp(118,150,on)); mood(he,'scared',blink=bl((.5,1.9))); c_=V((lp(4.0,3.7,k),lp(-2.7,-2.9,k),1.5)); return c_,look(c_,(lp(.9,2.5,ez(t/2.2)),1.1,1.25)),lp(27,29,k),4.4,5.
     if SH=='VA':                              # slowly

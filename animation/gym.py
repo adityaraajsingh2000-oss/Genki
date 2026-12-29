@@ -84,7 +84,7 @@ def frame(f):
     if SH in('ME','MF','MG','MI'):
         u=t if SH=='ME' else 9; sq=ez((u-.35)/.5); sh=.006*math.sin(t*62)*sq*(SH=='ME'); he.set(P(STD,**GRIP,head=(8+sh*200,0,0),spine=(6*sq+br*.4,0,0)),(VP[0]+sh*.6,VP[1],0),180)
     if SH=='ME':                              # as hard as he can
-        n=[0,0,4,9,12,15,17,18,19][min(8,int(max(0,(t-.55)/.17)))] if t>.55 else 0; num(n); he.set(P(STD,**GRIP,head=(8+sh*200,0,-14),spine=(6*sq,0,0)),(VP[0]+sh*.6,VP[1],0),180); mood(he,'calm' if t<.4 else 'mad' if t<2.1 else 'worried',blink=1. if .5<t<1.9 else 0.); rset(bk,P(STD,**XARM,head=(4,0,-20)),(PX-.98,PY-.32,0),70); mood(bk,'smile' if t<2.2 else 'happy'); w=ez((t-1.75)/.12)
+        n=[0,0,4,9,12,15,17,18,19][min(8,int(max(0,(t-.55)/.17)))] if t>.55 else 0; num(n); he.set(P(STD,**GRIP,head=(8+sh*200,0,-14),spine=(6*sq,0,0)),(VP[0]+sh*.6,VP[1],0),180); mood(he,'calm' if t<.4 else 'hurt' if t<2.1 else 'worried',blink=1. if .5<t<1.9 else 0.); rset(bk,P(STD,**XARM,head=(4,0,-20)),(PX-.98,PY-.32,0),70); mood(bk,'smile' if t<2.2 else 'happy'); w=ez((t-1.75)/.12)
         if t<1.79: c_=V((lp(PX+1.42,PX+1.30,k),lp(PY-.10,PY-.12,k),1.60)); return c_,look(c_,(PX-.10,PY-.72,1.50)),lp(31,35,ez(t/1.8)),1.65,2.8
         z=ez((t-1.79)/1.5); bk.root.location.z=-50; he.root.location.z=-50; c_=V((lp(PX+.38,PX+.32,z),lp(PY-1.30,PY-1.12,z),1.62)); return c_,look(c_,(PX+.02,PY,1.46)),lp(34,37,z),1.15,3.2
     if SH=='MF':                              # the whole gym laughs.  somebody films it
