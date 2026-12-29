@@ -37,8 +37,8 @@ def arcs(im,c,R,f,n=4,a=1.,hold=2):
 def dust(im,c,t,R,seed,col='#e9d9bf'):  # quick ring of dust when something lands
     if t<0 or t>.7: return im
     r=np.random.default_rng(seed); u=t/.7; m=L0()
-    for i in range(11): b=math.pi*(1+i/10)*1.; d=R*(.5+1.1*(1-(1-u)**3))*r.uniform(.8,1.15); cv2.circle(m,Q.P((c[0]+math.cos(b)*d,c[1]+math.sin(b)*d*.28)),int(R*(.24*(1-u)+.02)*r.uniform(.7,1.3)*8),1.,-1,cv2.LINE_AA,3)
-    return over(im,m*(1-u*.4),C(col))
+    for i in range(11): b=math.pi*(1+i/10)*1.; d=R*(.5+1.1*(1-(1-u)**3))*r.uniform(.8,1.15); cv2.circle(m,Q.P((c[0]+math.cos(b)*d,c[1]+math.sin(b)*d*.28)),int(R*(.24*(1-u)+.02)*r.uniform(.4,1.5)*8),1.,-1,cv2.LINE_AA,3)
+    return over(im,m*(.85-u*.6),C(col))
 def tag(im,s,num,t,t0):
     u=(t-t0)/.22
     if u<=0: return im
@@ -65,7 +65,7 @@ def frame(s,f):
     if s=='E' and t>3.05: u=t-3.05; im=scr(im,radial(fx['clk'][:2],300)*.35*max(0,1-u/.35),C('#fff3c0'))
     if s=='F':
         h=ez((t-1.9)/.7); 
-        if fx['pop']>0: im=arcs(im,fx['hair'][:2],240,f,5,1.); im=scr(im,radial(fx['hair'][:2],330)*.35,C('#5aa8ff'))
+        if fx['pop']>0: im=arcs(im,(fx['hair'][0],fx['hair'][1]+30),165,f,5,1.); im=scr(im,radial(fx['hair'][:2],330)*.35,C('#5aa8ff'))
         elif h>0 and (f//2)%4 in (0,1): im=arcs(im,fx['hair'][:2],150,f,2,.8*h)
         im=xf(im,1+.0*h,2.5*h*math.sin(f*2.2)*(t>2.6),2*h*math.cos(f*2.9)*(t>2.6))
     if s=='H':
@@ -73,7 +73,7 @@ def frame(s,f):
         for i in range(2): im=dust(im,fx['lp'][i][:2],fx['land'][i],150,i+4); q=max(0,1-abs(fx['land'][i]-.05)/.12)*(fx['land'][i]>0); im=xf(im,1.0+.012*q,0,9*q*math.sin(f*3.)) if q>0 else im
     if s=='I': sz=abs(fx['hair'][1]-fx['hz'][1])*1.7+90; im=steam(im,(fx['hair'][0],max(60,fx['hair'][1]-40)),t,sz*1.3,.85); im=puffs(im,(330,1130),130,t+3,1.6,2.8,12,a=.75); im=puffs(im,(1640,1140),120,t+3,1.4,2.8,15,a=.7); im=arcs(im,(fx['hair'][0],fx['hair'][1]-90),190,f,2) if (f//2)%23 in (0,1,5) or 5.78<t<5.95 else im
     if s in 'JM': im=steam(im,(fx['hair'][0],max(40,fx['hair'][1]-50)),t,300,.8); im=arcs(im,(fx['hair'][0],fx['hair'][1]-60),150,f,2) if (f//2)%27 in (3,4,9) else im
-    if s=='M' and fx['slam']>0: u=fx['slam']; im=dust(im,(fx['dr'][0],fx['dr'][1]+260),u,210,3,'#fff4e0'); q=max(0,1-u/.25); im=xf(im,1+.02*q,12*q*math.sin(f*2.7),9*q*math.cos(f*3.3))
+    if s=='M' and fx['slam']>0: u=fx['slam']; im=dust(im,(fx['dr'][0],fx['dr'][1]+260),u,120,3,'#fff4e0'); q=max(0,1-u/.25); im=xf(im,1+.02*q,12*q*math.sin(f*2.7),9*q*math.cos(f*3.3))
     im=Q.grade(im,f,'Z')
     if s=='B': im=tag(im,'DAYS MISSED','0',t,.5)
     if s=='C': im=tag(im,'THANK-YOUS','0',t,2.35)
