@@ -112,7 +112,7 @@ NARRATOR: Every phone on the street hits a hundred percent. Then a hundred and t
 NARRATOR: You don't count to ten. You count light bulbs.
 NARRATOR: One. Two. Three. All the way to three hundred.
 NARRATOR: When you open your eyes, they've gone. Their shoes are still there.
-PIM: Page two.
+PIM: I'm writing this down. Page two.
 
 ########## SECOND HALF ##########
 NARRATOR: In January, the whole district goes dark.
