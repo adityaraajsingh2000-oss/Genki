@@ -23,7 +23,20 @@ if not os.path.exists(R + '/ready_' + SHA[:8]):
 test = sys.argv[1] == 'test'
 if test and len(sys.argv) > 2: JOBS = [j for j in JOBS if j[1] in sys.argv[2].split(',')]
 END = time.time() + (540 if test else 60 * float(sys.argv[1]))
-done = lambda j: sum(os.path.getsize(p) > 1000 for p in glob.glob('%s/w/proj/demo/ch2/f16/%s/*.png' % (R, j[1])))
+F16 = R + '/w/proj/demo/ch2/f16/'
+clip = lambda j: F16 + j[1] + '.mp4'
+done = lambda j: j[2] if os.path.exists(clip(j)) else sum(os.path.getsize(p) > 1000 for p in glob.glob(F16 + j[1] + '/*.png'))
+def pack(j):
+    """a finished scene becomes one very high quality clip; its big picture files go only after the clip is counted and complete"""
+    fr = sorted(glob.glob(F16 + j[1] + '/*.png')); tmp = F16 + j[1] + '.part.mp4'
+    if len(fr) != j[2] or os.path.basename(fr[0]) != '0000.png': return print(j[1], 'frames missing, kept as pictures', len(fr), flush=True)
+    r = subprocess.call(['ffmpeg', '-v', 'error', '-y', '-framerate', '24', '-i', F16 + j[1] + '/%04d.png', '-c:v', 'libx264', '-crf', '8', '-preset', 'medium', '-pix_fmt', 'yuv444p', tmp])
+    if r: return print(j[1], 'clip failed, kept as pictures', flush=True)
+    n = subprocess.run(['ffprobe', '-v', 'error', '-count_frames', '-select_streams', 'v', '-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', tmp], capture_output=True, text=True).stdout.strip().strip(',')
+    if n != str(j[2]): return print(j[1], 'clip has', n, 'frames, kept as pictures', flush=True)
+    os.replace(tmp, clip(j))
+    for p in fr: os.remove(p)
+if not test and len(sys.argv) > 2: JOBS = [j for j in JOBS if j[1] in sys.argv[2].split(',')]
 for j in JOBS:
     left = END - time.time()
     if left < 45: break
@@ -33,5 +46,6 @@ for j in JOBS:
     p = subprocess.Popen([B, '-b', '--factory-startup', '--python-exit-code', '1', '--python', R + '/wrap.py', '--', j[0], j[1], m if test else '0', m if test else '999', '1', '100', '16', 'test' if test else 'f16'], stdout=log, stderr=log)
     try: r = p.wait(timeout=left)
     except subprocess.TimeoutExpired: p.kill(); p.wait(); r = 'time'
+    if not test and done(j) >= j[2]: pack(j)
     print(j[1], 'test' if test else '%d / %d' % (done(j), j[2]), 'ok' if r == 0 else r, '%d s' % (time.time() - t), flush=True)
 print('TOTAL', sum(map(done, JOBS)), '/', sum(j[2] for j in JOBS))
