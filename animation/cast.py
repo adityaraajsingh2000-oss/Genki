@@ -134,7 +134,7 @@ def ren():
     v.st=.86*1.0; v.kk=.84; return v
 def rset(v,p,loc,rot,**k):             # Ren is simply smaller all over
     v.st=1.; v.set(p,loc,rot,**k); q=v.kk; dz=v.loc-V(loc); v.loc=V(loc)+dz*q; v.root.location=v.loc; v.root.scale=(q,)*3
-def rpt(v,bone,al=1.): x=v.M[bone]@V((0,al*v.rig.data.bones[bone].length,0)); return v.loc+v.q@(x*v.kk)
+def rpt(v,bone,al=1.): x=v.M[bone]@V((0,al*v.rig.data.bones[bone].length,0)); return v.loc+v.q@(x*getattr(v,'kk',1.))
 # ---------------------------------------------------------------- goat
 class Goat:
     def __init__(s):
