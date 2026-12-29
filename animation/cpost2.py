@@ -54,9 +54,10 @@ def missiles(im,fx,t):
             for k in range(22): line(m,P_[k],P_[k+1],2.5+9*(1-k/22)*(1+.5*max(0,u-FLY))*(1-.5*h),.85*fd*(.25+.75*k/22))
         if u<FLY: d=q(h)-q(max(0,h-.02)); body.append((q(h),d/(np.hypot(*d)+1e-6)))
     im=over(im,cv2.GaussianBlur(m,(0,0),1.6)*.9,C('#e9dcff'))
-    for p,d in body:
-        n=np.array([-d[1],d[0]]); k=L0(); poly(k,[p-d*46+n*13,p-d*78,p-d*46-n*13]); im=over(im,k,C('#ffd84d')); im=scr(im,radial(p-d*50,30)*.9,C('#ff8a2b')); 
-        k=L0(); poly(k,[p+d*30,p+n*13,p-d*48+n*13,p-d*48-n*13,p-n*13]); im=over(im,k,C('#211a3a')); k=L0(); poly(k,[p+d*20,p+n*8,p-d*42+n*8,p-d*42-n*8,p-n*8]); im=over(im,k,C('#d8d4ec'))
+    if 'mis' not in _c: q=cv2.imread(O+'missile.png',-1).astype(np.float32)/255; al=q[...,3:]; q[...,:3]=np.clip(q[...,:3]/np.maximum(al,1e-3)*1.5+.05,0,1); _c['mis']=q
+    for p,d in body:             # the real 3D missile, turned along its path; it shrinks as it flies away
+        dist=min(1,math.hypot(p[0]-mx,p[1]-my)/900); sc=.13+.30*dist; g=-math.degrees(math.atan2(d[1],d[0])); L_=560*sc
+        im=scr(im,radial(p-d*L_*.62,34*sc+16)*.8,C('#ff8a2b')); im=scr(im,radial(p-d*L_*.55,16*sc+7),C('#fff0b0')); im=paste(im,_c['mis'],p[0],p[1],1.,sc,g)
     for i,(t0,a,o,cv,sz) in enumerate(MISS): im=boomb(im,(mx+o[0]*R,my+o[1]*R),t-t0-FLY,sz*(.55+1.35*K),i+50)
     return im
 def embers(im,t,n=46,seed=4,v=(-60,150)):
@@ -67,11 +68,12 @@ def embers(im,t,n=46,seed=4,v=(-60,150)):
 def xf(im,s,dx=0,dy=0,c=(W/2,H/2)):
     return im if s==1 and dx==0==dy else cv2.warpAffine(im,np.float32([[s,0,c[0]*(1-s)+dx],[0,s,c[1]*(1-s)+dy]]),(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
 _p={}
+def pp(s,e): q=O+os.environ.get('PD','p')+'_'+s+e; return q if os.path.exists(q) else O+'p_'+s+e
 def bg(s,f,fx,sun=0):          # exact re-aim of the big background: pan / tilt / roll / zoom are true camera rotations; travel is a small scale or slide
-    if s not in _p: _p[s]=(cv2.imread(O+'p_%s.png'%s,1)[...,:3].astype(np.float32)/255,json.load(open(O+'p_%s.json'%s)))
+    if s not in _p: _p[s]=(cv2.imread(pp(s,'.png'),1)[...,:3].astype(np.float32)/255,json.load(open(pp(s,'.json'))))
     im,q=_p[s]
     if sun:
-        if s+'_s' not in _p: _p[s+'_s']=cv2.resize(cv2.imread(O+'p_%s_sun.png'%s,1)[...,:3].astype(np.float32)/255,(q['w'],q['h']))
+        if s+'_s' not in _p: _p[s+'_s']=cv2.resize(cv2.imread(pp(s,'_sun.png'),1)[...,:3].astype(np.float32)/255,(q['w'],q['h']))
         im=_p[s+'_s']
     S=np.diag([1.,-1.,-1.]); Kp=np.array([[q['f'],0,q['w']/2],[0,q['f'],q['h']/2],[0,0,1.]]); ff=fx['cam']['f']; Kf=np.array([[ff,0,W/2],[0,ff,H/2],[0,0,1.]])
     M=Kf@S@np.array(fx['cam']['R']).T@np.array(q['R'])@S@np.linalg.inv(Kp); t=f/FPS

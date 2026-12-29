@@ -1,6 +1,7 @@
 # mountain weather station for Chapter 1 (clear afternoon): terrain, ridge trail, far ranges, station with a forest of lightning rods
 from cast import *
 SDIR=V((.52,-.60,.60)).normalized()
+import rich
 def sm(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
 def fbm(x,y,o=0,oct_=4):
     v=0; a=1.; x=np.asarray(x,float); y=np.asarray(y,float); r=np.random.default_rng(77+o)
@@ -35,6 +36,7 @@ class G(G):
             for n in ('DWood','DStone','DRoof','DRock','DSlab'): me.materials.append(bpy.data.materials.get(n) or dmat(n))
             t=np.array(s.t,np.int32); me.polygons.foreach_set('material_index',t); me.polygons.foreach_set('use_smooth',np.zeros(len(t),bool)); me.update()
         return o
+def _grey(nt,f): c=nt.nodes.new('ShaderNodeCombineXYZ'); [nt.links.new(f,c.inputs[i]) for i in range(3)]; return c.outputs[0]
 def dmat(name,shadow=True,paint=0.):
     """set surfaces: vertex colour + procedural detail (rock strata, soil grain, wood), lit for real, then air between it and the lens"""
     m,nt=newmat(name); at=nt.nodes.new('ShaderNodeVertexColor'); at.layer_name='Col'
@@ -48,16 +50,17 @@ def dmat(name,shadow=True,paint=0.):
         bc=photo.apply(nt,bc,ra,1.); hs=[(ha,1.,.16)]
     if name=='DFar':
         r1,h1=photo.tex(nt,'far',330.,'World'); r2,h2=photo.tex(nt,'rface',95.,'World'); bw=nt.nodes.new('ShaderNodeRGBToBW'); nt.links.new(bc,bw.inputs[0]); am=T._maprange(nt,bw.outputs[0],.45,.85,.95,.18); bc=photo.apply(nt,photo.apply(nt,bc,r1,am),r2,am); hs=[(h1,1.,30.),(h2,1.,9.)]
+    if name in('DFar','DGround'): bc=photo.vm(nt,'MULTIPLY',bc,photo.vm(nt,'SCALE',(1.,1.,1.),1.)) if 0 else photo.apply(nt,bc,_grey(nt,rich.cloud_shadow(nt,nt.nodes.new('ShaderNodeNewGeometry').outputs['Position'],.0016 if name=='DFar' else .02,.50 if name=='DFar' else .72)),1.)
     p=depth.surface(nt,T,bc,k,'World',ph=ph,hs=hs,ao=0 if name=='DFar' else .45,aod=.5); p.inputs['Specular IOR Level'].default_value=.2 if name in('DGround','DFar','DPath') else .4
     geo=nt.nodes.new('ShaderNodeNewGeometry'); sp=nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(geo.outputs['Position'],sp.inputs[0]); cd=nt.nodes.new('ShaderNodeCameraData')
-    f=T._m(nt,'MULTIPLY',T._m(nt,'POWER',T._maprange(nt,cd.outputs['View Distance'],40,2900,0,1),.62),.88); lo=T._maprange(nt,sp.outputs[2],-60,-430,0,.55); f=T._m(nt,'MINIMUM',T._m(nt,'ADD',f,T._m(nt,'MULTIPLY',lo,T._maprange(nt,cd.outputs['View Distance'],60,500,0,1))),.95)
+    f=T._m(nt,'MULTIPLY',T._m(nt,'POWER',T._maprange(nt,cd.outputs['View Distance'],40,2900,0,1),.62),.88); lo=T._maprange(nt,sp.outputs[2],-90,-330,0,.92); f=T._m(nt,'MINIMUM',T._m(nt,'ADD',f,T._m(nt,'MULTIPLY',lo,T._maprange(nt,cd.outputs['View Distance'],60,500,0,1))),.95)
     e=nt.nodes.new('ShaderNodeEmission'); hc=T.mix_rgba(nt); nt.links.new(T._maprange(nt,sp.outputs[2],-420,250,0,1),hc.inputs[0]); hc.inputs[6].default_value=T.lin('#cfe3f4'); hc.inputs[7].default_value=T.lin('#8fbbe8'); nt.links.new(hc.outputs[2],e.inputs[0]); x=nt.nodes.new('ShaderNodeMixShader'); nt.links.new(f,x.inputs[0]); nt.links.new(p.outputs[0],x.inputs[1]); nt.links.new(e.outputs[0],x.inputs[2])
     g=nt.nodes.new('ShaderNodeEmission'); nt.links.new(at.outputs[0],g.inputs[0]); y=nt.nodes.new('ShaderNodeMixShader'); nt.links.new(at.outputs[1],y.inputs[0]); nt.links.new(x.outputs[0],y.inputs[1]); nt.links.new(g.outputs[0],y.inputs[2]); o=nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(y.outputs[0],o.inputs[0]); m['fill']='#808080'; return m
 def dink(): m,nt=newmat('DInk'); c=nt.nodes.new('ShaderNodeRGB'); c.outputs[0].default_value=T.lin('#2a2350'); emit(nt,dhz(nt,c.outputs[0],.9)); m.use_backface_culling=True; m.use_backface_culling_shadow=True; return m
 def day_sky():
     m,nt=newmat('DSky'); geo=nt.nodes.new('ShaderNodeNewGeometry'); n=T._vm(nt,'SCALE',geo.outputs['Incoming']); n.inputs[3].default_value=-1; sp=nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(n.outputs[0],sp.inputs[0]); r=nt.nodes.new('ShaderNodeValToRGB'); e=r.color_ramp.elements; e[0].position=0.; e[0].color=T.lin('#d3ecff'); e[1].position=1.; e[1].color=T.lin('#1b56c4')
     for p,c in ((.08,'#a9d8fb'),(.22,'#6db4f4'),(.50,'#3582e4')): x=e.new(p); x.color=T.lin(c)
-    nt.links.new(sp.outputs[2],r.inputs[0]); d=T._vm(nt,'DOT_PRODUCT',n.outputs[0],SDIR).outputs['Value']; q=T.mix_rgba(nt); nt.links.new(T._m(nt,'MULTIPLY',T._m(nt,'POWER',T._maprange(nt,d,.55,1,0,1),2.),.55),q.inputs[0]); nt.links.new(r.outputs[0],q.inputs[6]); q.inputs[7].default_value=T.lin('#fff3cf'); emit(nt,q.outputs[2])
+    nt.links.new(sp.outputs[2],r.inputs[0]); d=T._vm(nt,'DOT_PRODUCT',n.outputs[0],SDIR).outputs['Value']; q=T.mix_rgba(nt); nt.links.new(T._m(nt,'MULTIPLY',T._m(nt,'POWER',T._maprange(nt,d,.55,1,0,1),2.),.55),q.inputs[0]); nt.links.new(rich.cloud_sky(nt,n,sp,r.outputs[0],SDIR),q.inputs[6]); q.inputs[7].default_value=T.lin('#fff3cf'); emit(nt,q.outputs[2])
     bm=bmesh.new(); bmesh.ops.create_icosphere(bm,subdivisions=4,radius=9000); me=bpy.data.meshes.new('Dome'); bm.to_mesh(me); me.materials.append(m); o=link(bpy.data.objects.new('Dome',me)); o.visible_shadow=False; return o
 def gridmesh(name,xs,ys,hf,colf,mat,smooth=False):
     X,Y=np.meshgrid(xs,ys); Z=hf(X,Y); nx,ny=len(xs),len(ys); v=np.stack([X,Y,Z],-1).reshape(-1,3); i=np.arange(nx*ny).reshape(ny,nx); a,b,c,d=i[:-1,:-1].ravel(),i[:-1,1:].ravel(),i[1:,1:].ravel(),i[1:,:-1].ravel(); alt=((np.arange(ny-1)[:,None]+np.arange(nx-1)[None])%2).ravel()
@@ -158,6 +161,7 @@ def build_station(crater=False,far=True,hold=False,near=True,coarse=False):
     for cx in (-2.0,2.0):                                    # windows with flower boxes
         g.box(cx-.62,cx+.62,Y0_-.06,Y0_,1.0,2.1,'#c8574f'); g.box(cx-.52,cx+.52,Y0_-.062,Y0_-.05,1.1,2.0,'#2f4a63'); [g.poly([(cx+q*.50,Y0_-.068-.012*(k%2),1.12),(cx+q*(.50-.05*(k+0)),Y0_-.068-.012*(k%2),1.12)]+[(cx+q*(.50-.05*(k+1)-.03),Y0_-.068-.012*((k+1)%2),1.98),(cx+q*(.50-.05*k),Y0_-.068-.012*(k%2),1.98)],[(0,1,2,3),(3,2,1,0)],'#f3e6d2') for q in(-1,1) for k in range(1,5)]; g.box(cx-.03,cx+.03,Y0_-.10,Y0_-.05,1.1,2.0,tr_); g.box(cx-.52,cx+.52,Y0_-.10,Y0_-.05,1.52,1.58,tr_)
         g.box(cx-.6,cx+.6,Y0_-.34,Y0_-.06,.78,.98,'#8a5a4a'); [flower(g,cx-.52+k*.095,Y0_-.2+r.uniform(-.08,.08),1.0,r.uniform(.08,.20),r) for k in range(12)]; g.box(cx-.56,cx+.56,Y0_-.30,Y0_-.1,.97,1.01,'#5fa35c')
+    if not hold: rich.dress_hut(g,Y0_)
     o=.45; ym=(Y0_+Y1_)/2; zr=4.35                           # gable roof, ridge along X
     for k in range(16):
         a=X0-o+(X1-X0+2*o)*k/16; b=a+(X1-X0+2*o)/16; c=cu if k%2 else cu2

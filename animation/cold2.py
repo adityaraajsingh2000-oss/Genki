@@ -22,7 +22,7 @@ def walk(ph,cyc=WC,bowl=True,**k):
 STAND=P(thL=D(.05,.10,-1),shL=D(-.03,.05,-1),thR=D(-.02,-.10,-1),shR=D(-.06,-.05,-1),uaR=D(.05,-.26,-1),faR=D(.18,-.05,-1),fiR=.4,**ARM)
 _s=inspect.getsource(PP._gait).replace('def _gait','def _rgait').replace('duty = 0.6','duty = 0.38').replace('0.085 * k','0.27 * k').replace('_rx(2)','_rx(9)').replace('_rx(3)','_rx(8)').replace('12 + 22 *','80 + 14 *'); exec(_s,PP.__dict__)
 MP=lambda y:V((0,y,0))+MDIR*900
-SH=sys.argv[1]; mode=sys.argv[2]
+SH=sys.argv[1]; mode=sys.argv[2]; PD=__import__('os').environ.get('PD','p')
 T.reset_scene(); sc=bpy.context.scene; street.sky_night(); 
 if mode=='plate': street.build_street()
 elif SH=='D': street.build_street()
@@ -57,8 +57,11 @@ O='/root/w/proj/demo/cold2/'; __import__('os').makedirs(O,exist_ok=True)
 if mode=='plate':
     F_,yw,pt,fp,w,h=PL[SH]; camera(F_); l0,f0_=cd.lens,cd.dof.aperture_fstop
     if yw is not None: CAMQ=camrot(yw,pt); cam.rotation_euler=CAMQ.to_euler()
-    R_.resolution_percentage=100; R_.resolution_x,R_.resolution_y=w,h; cd.sensor_fit='HORIZONTAL'; cd.lens=fp*36/w; lw=fp*36/1920; cd.dof.aperture_fstop=max(.05,f0_*cd.lens/l0)
-    sc.eevee.use_shadows=True; sc.eevee.taa_render_samples=10; R_.filepath=O+'p_%s.png'%SH; t=time.time(); bpy.ops.render.render(write_still=True); json.dump(dict(R=[list(r) for r in CAMQ.to_matrix()],f=fp,w=w,h=h),open(O+'p_%s.json'%SH,'w')); depth.sun_mask(sc,T); sc.eevee.taa_render_samples=6; R_.filepath=O+'p_%s_sun.png'%SH; bpy.ops.render.render(write_still=True); print('PLATE',SH,round(time.time()-t),flush=True); sys.exit()
+    R_.resolution_percentage=int(100*float(__import__('os').environ.get('PS','1'))); R_.resolution_x,R_.resolution_y=w,h; cd.sensor_fit='HORIZONTAL'; cd.lens=fp*36/w; lw=fp*36/1920; cd.dof.aperture_fstop=max(.05,f0_*cd.lens/l0)
+    sc.eevee.use_raytracing=True; sc.eevee.ray_tracing_options.resolution_scale='1'
+    for s_ in (-1,1):                                    # shop light spilling over the pavement
+        for q_ in range(-1,8): l_=bpy.data.lights.new('Spill','AREA'); l_.energy=170; l_.color=T.lin('#ffc27a')[:3]; l_.shape='RECTANGLE'; l_.size,l_.size_y=6.,1.8; l_.use_shadow=False; l_.specular_factor=0; o_=bpy.data.objects.new('Spill',l_); sc.collection.objects.link(o_); o_.location=(s_*8.6,q_*10+2,2.0); o_.rotation_euler=V((-s_,0,-.75)).to_track_quat('-Z','Y').to_euler()
+    sc.eevee.use_shadows=True; sc.eevee.taa_render_samples=10; R_.filepath=O+PD+'_%s.png'%SH; t=time.time(); bpy.ops.render.render(write_still=True); json.dump(dict(R=[list(r) for r in CAMQ.to_matrix()],f=fp,w=w,h=h),open(O+PD+'_%s.json'%SH,'w')); depth.sun_mask(sc,T); sc.eevee.taa_render_samples=6; R_.filepath=O+PD+'_%s_sun.png'%SH; bpy.ops.render.render(write_still=True); print('PLATE',SH,round(time.time()-t),flush=True); sys.exit()
 f0,f1,st,pct,smp=[int(x) for x in sys.argv[3:8]]; out=sys.argv[8] if len(sys.argv)>8 else 'fg'
 bpy.data.objects['Dome'].hide_render=SH!='D'
 he=bw=met=None; crowd=[]

@@ -40,11 +40,44 @@ def sky_night():
     for a,b,c,amt in ((.80,1.,'#ff7a4a',.75),(.955,1.,'#ffd38a',.85)): q=T.mix_rgba(nt); f=T._maprange(nt,d,a,b,0,1); nt.links.new(T._m(nt,'MULTIPLY',T._m(nt,'POWER',f,2.),amt),q.inputs[0]); nt.links.new(col,q.inputs[6]); q.inputs[7].default_value=T.lin(c); col=q.outputs[2]
     emit(nt,col); bm=bmesh.new(); bmesh.ops.create_icosphere(bm,subdivisions=3,radius=2500); me=bpy.data.meshes.new('Dome'); bm.to_mesh(me); me.materials.append(m); o=link(bpy.data.objects.new('Dome',me)); o.visible_shadow=False; return o
 MDIR=V((.12,.80,.60)).normalized()             # where the meteor hangs, seen from the street
+RICH=True
+def room(g,s,y0,y1):
+    """a lit shop you can look into: back wall, shelves with goods, lamps, counter, customers.  Light falls off away from the lamps"""
+    r=random.Random(int(y0*10)+(7 if s>0 else 0)); X=9.*s; a,b=y0+.6,y1-.6; D_=2.9; wall=r.choice(['#e8a860','#d98a5c','#c9a070','#7fb0a8','#d8c090']); wl=T.lin(wall)[:3]; lamps=[a+(b-a)*(i+.5)/3 for i in range(3)]; gp=lambda d0,d1,ya,yb,z0,z1,c,gl=0.: g.box(min(X+s*d0,X+s*d1),max(X+s*d0,X+s*d1),ya,yb,z0,z1,c,gl)
+    li=lambda y,z,d: .16+.95*max(math.exp(-((y-l)**2)*.55-((z-2.35)**2)*.50-(d-1.4)**2*.10) for l in lamps)
+    def quad(P,c,d):
+        y=sum(p[1] for p in P)/4; z=sum(p[2] for p in P)/4; k=li(y,z,d); g.poly(P,[(0,1,2,3),(3,2,1,0)],tuple(q*k*w for q,w in zip(c,(1.,.93,.82))),.80)
+    n=18; m=8; Z=3.02
+    for i in range(n):
+        ya,yb=a+(b-a)*i/n,a+(b-a)*(i+1)/n
+        for j in range(m): za,zb=.12+(Z-.12)*j/m,.12+(Z-.12)*(j+1)/m; quad([(X+s*D_,ya,za),(X+s*D_,yb,za),(X+s*D_,yb,zb),(X+s*D_,ya,zb)],wl if j>2 else [c*.55 for c in wl],D_)
+        for j in range(5): da,db=D_*j/5,D_*(j+1)/5; quad([(X+s*da,ya,.12),(X+s*da,yb,.12),(X+s*db,yb,.12),(X+s*db,ya,.12)],T.lin('#b07a52')[:3] if (i+j)%2 else T.lin('#d8b088')[:3],(da+db)/2); quad([(X+s*da,ya,Z),(X+s*da,yb,Z),(X+s*db,yb,Z),(X+s*db,ya,Z)],T.lin('#f0dcb8')[:3],(da+db)/2)
+    for y in (a+.01,b-.01):
+        for j in range(5):
+            for q in range(m): da,db=D_*j/5,D_*(j+1)/5; za,zb=.12+(Z-.12)*q/m,.12+(Z-.12)*(q+1)/m; quad([(X+s*da,y,za),(X+s*db,y,za),(X+s*db,y,zb),(X+s*da,y,zb)],wl,(da+db)/2)
+    GC=['#e2574c','#ffc93a','#5fa8a0','#7a5fb0','#f3ead8','#3f7fb8','#6aa85a','#e08a4a','#b04a6a']
+    def item(d,y,z,w,h,c): k=li(y,z+h,d); cc=[q*k for q in T.lin(c)[:3]]; gp(d,d+.16,y-w/2,y+w/2,z,z+h,tuple(cc),.72)
+    for z in (.75,1.25,1.75):
+        gp(D_-.42,D_,a+.1,b-.1,z-.05,z,tuple(q*.5 for q in T.lin('#8a5a3c')[:3]),.6); y=a+.25
+        while y<b-.25:
+            w=r.uniform(.10,.24); 
+            if r.random()<.88: item(D_-.36,y,z,w*.86,r.uniform(.16,.38),r.choice(GC))
+            y+=w+.02
+    gp(1.2,1.6,a+.5,a+.5+(b-a)*.42,.12,1.0,tuple(q*.45 for q in T.lin('#a8623c')[:3]),.6); gp(1.12,1.68,a+.42,a+.58+(b-a)*.42,1.0,1.06,tuple(q*.8 for q in T.lin('#e8c08a')[:3]),.7)
+    for i in range(int((b-a)/.34)): y=a+.25+i*.34; h=r.uniform(.12,.42); item(.12,y,.80,r.uniform(.14,.28),h,r.choice(GC))           # window display
+    gp(.05,.42,a,b,.12,.80,tuple(q*.25 for q in wl),.5)
+    for l in lamps: g.cyl(X+s*1.4,l,2.62,Z,.012,'#2c2030',5); g.cyl(X+s*1.4,l,2.42,2.62,.20,'#e2574c' if s>0 else '#3f8f86',14,.05); g.cyl(X+s*1.4,l,2.34,2.44,.085,'#fff2c8',10,.10,1.)
+    for i in range(r.choice((1,1,2))):                                             # customers, dark against the light
+        y=r.uniform(a+.6,b-1.8); d=r.uniform(.8,2.0); c=tuple(q*.30 for q in T.lin(r.choice(GC))[:3]); x=X+s*d; g.cyl(x,y,.12,.85,.13,'#2a2038',10,.15,.4); g.cyl(x,y,.85,1.45,.20,c,12,.17,.6); 
+        for k in range(6): t0,t1=-1+k/3,-1+(k+1)/3; g.cyl(x,y,1.66+.17*t0,1.66+.17*t1,.17*math.sqrt(max(0,1-t0*t0))+.001,'#4a2c28' if k>2 else '#8a5a48',12,.17*math.sqrt(max(0,1-t1*t1))+.001,.6)
 def facade(g,r,side,y0,y1,h,col,shop):
     """one building front.  side=-1 left / +1 right; the wall plane sits at |x|=9"""
     X=9.*side; s=side; dn=-side; dk=[c*.62 for c in T.lin(col)[:3]]; lt=[min(1,c*1.35) for c in T.lin(col)[:3]]; w=y1-y0
     def bx(d0,d1,a,b,z0,z1,c,gl=0.): xa,xb=X+dn*d0,X+dn*d1; g.box(min(xa,xb),max(xa,xb),a,b,z0,z1,c,gl)
-    g.box(min(X,X+s*12),max(X,X+s*12),y0,y1,0,h,col); bx(-.2,.35,y0-.1,y1+.1,h-.1,h+.55,dk); bx(0,.22,y0,y1,4.05,4.4,lt); bx(0,.14,y0,y0+.35,0,h,lt); bx(0,.14,y1-.35,y1,0,h,lt)
+    ROOM=RICH and abs(y0)<75
+    if ROOM: room(g,s,y0,y1); g.box(min(X,X+s*12),max(X,X+s*12),y0,y1,3.05,h,col); g.box(min(X+s*3.2,X+s*12),max(X+s*3.2,X+s*12),y0,y1,0,3.05,col); [g.box(min(X,X+s*3.2),max(X,X+s*3.2),p_,q_,0,3.05,col) for p_,q_ in ((y0,y0+.6),(y1-.6,y1))]
+    else: g.box(min(X,X+s*12),max(X,X+s*12),y0,y1,0,h,col)
+    bx(-.2,.35,y0-.1,y1+.1,h-.1,h+.55,dk); bx(0,.22,y0,y1,4.05,4.4,lt); bx(0,.14,y0,y0+.35,0,h,lt); bx(0,.14,y1-.35,y1,0,h,lt)
     n=max(2,int(w/2.7)); 
     for fl in range(int((h-5)/3.3)+1):
         z=5.1+fl*3.3
@@ -62,10 +95,12 @@ def facade(g,r,side,y0,y1,h,col,shop):
                 for k in range(r.randint(1,3)): pc=c-.7+k*.6; bx(.6,.85,pc-.12,pc+.12,z-.14,z+.12,'#b5654a'); bx(.55,.92,pc-.2,pc+.2,z+.12,z+.42,'#3f8f6a')
     # ground floor shop
     sc=r.choice(SIGN) if shop is None else shop[1]; a,b=y0+.6,y1-.6; dr=b-1.5
-    bx(0,.12,a,b,.0,.75,dk); bx(.02,.07,a,dr-.25,.75,3.0,'#ffdf9a',.88); 
+    bx(0,.12,a,b,.0,.75,dk); ROOM or bx(.02,.07,a,dr-.25,.75,3.0,'#ffdf9a',.88); 
     for k in range(int((dr-a)/1.6)+1): bx(.06,.13,a+k*1.6-.04,a+k*1.6+.04,.75,3.,dk)
-    for k in range(int((dr-a)/.8)): kk=a+.4+k*.8; hh=r.uniform(.25,.75); bx(.071,.09,kk-.22,kk+.22,.8,.8+hh,r.choice(['#7a4d86','#4b5fa8','#b0566a','#3f7f86']),.6); bx(.071,.09,kk-.18,kk+.18,1.95,1.95+hh*.7,r.choice(['#7a4d86','#4b5fa8','#b0566a']),.6)
-    bx(0,.10,dr,b,0,2.7,dk); bx(.10,.13,dr+.15,b-.15,.9,2.5,'#ffd58a',.85); bx(.10,.2,dr+.12,dr+.18,1.1,1.5,'#f0e6d0')
+    _bx=bx
+    def goods(d0,d1,a_,b_,z0,z1,c,gl=0.): None if ROOM else _bx(d0,d1,a_,b_,z0,z1,c,gl)
+    for k in range(int((dr-a)/.8)): kk=a+.4+k*.8; hh=r.uniform(.25,.75); goods(.071,.09,kk-.22,kk+.22,.8,.8+hh,r.choice(['#7a4d86','#4b5fa8','#b0566a','#3f7f86']),.6); goods(.071,.09,kk-.18,kk+.18,1.95,1.95+hh*.7,r.choice(['#7a4d86','#4b5fa8','#b0566a']),.6)
+    bx(0,.10,dr,b,0,2.7,dk); bx(.10,.13,dr+.15,b-.15,.9,2.5,'#ffd58a',.85) if not RICH else [bx(.10,.13,dr+.15+(b-dr-.30)*i_/6,dr+.15+(b-dr-.30)*(i_+1)/6,.9+.2*j_,1.1+.2*j_,tuple(q*(.16+.42*math.exp(-((i_-2.5)/2.4)**2-((j_-5.5)/3.2)**2)) for q in T.lin('#ffc070')[:3]),.8) for i_ in range(6) for j_ in range(8)]+[bx(.13,.16,dr+.15,b-.15,1.66,1.72,dk),bx(.13,.16,(dr+b)/2-.03,(dr+b)/2+.03,.9,2.5,dk),bx(.13,.15,dr+.30,dr+.72,1.85,2.12,'#f4ecf6',.35)]; bx(.10,.2,dr+.12,dr+.18,1.1,1.5,'#f0e6d0')
     bx(.05,.30,a-.2,b+.2,3.15,3.95,sc,.25); bx(.30,.34,a+.1,b-.1,3.27,3.83,[min(1,c*.55) for c in T.lin(sc)[:3]],.3)
     m=7; w_=(b-a+.4)/m                                 # striped awning
     for k in range(m):
@@ -82,6 +117,17 @@ def car(g,x,y,c,d=1):
     b=lambda a0,a1,b0,b1,z0,z1,cc,gl=0.: g.box(x+a0,x+a1,y+min(b0*d,b1*d),y+max(b0*d,b1*d),z0,z1,cc,gl)
     b(-.92,.92,-2.1,2.1,.38,.95,c); b(-.86,.86,-1.95,1.95,.95,1.02,[k*1.2 for k in T.lin(c)[:3]]); dk='#2a2f5c'
     P=[(-.84,-1.45,1.),(.84,-1.45,1.),(.84,1.2,1.),(-.84,1.2,1.),(-.70,-.95,1.55),(.70,-.95,1.55),(.70,.65,1.55),(-.70,.65,1.55)]; g.poly([(x+a,y+b_*d,z) for a,b_,z in P],[f if d>0 else f[::-1] for f in [(0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)]],dk); b(-.72,.72,-.95,.65,1.55,1.61,c)
+    if RICH:                                             # glass, doors, trim, handles, bumpers, mirrors, plates
+        lt=[min(1,k*1.5) for k in T.lin(c)[:3]]; sh_=[k*.45 for k in T.lin(c)[:3]]
+        for e in (-1,1):
+            q=lambda y_,z_,o=.012: (x+e*(lp(.84,.70,(z_-1.)/.55)+o),y+d*y_,z_)
+            for y0_,y1_,y2_,y3_ in ((-1.30,-.33,-.33,-.88),(-.25,1.05,.58,-.25)): P=[q(y0_,1.05),q(y1_,1.05),q(y2_,1.50),q(y3_,1.50)]; g.poly(P,[(0,1,2,3),(3,2,1,0)],'#5a6a98'); m_=[q(lp(y0_,y1_,.55),1.05,.02),q(lp(y0_,y1_,.72),1.05,.02),q(lp(y3_,y2_,.42),1.50,.02),q(lp(y3_,y2_,.25),1.50,.02)]; g.poly(m_,[(0,1,2,3),(3,2,1,0)],'#a9b8dc')
+            b(min(e*.925,e*.94),max(e*.925,e*.94),-2.0,2.0,.80,.825,lt); b(min(e*.92,e*.95),max(e*.92,e*.95),-2.05,2.05,.36,.44,'#2a2840')
+            for yy in (-1.22,-.28,.92): b(min(e*.918,e*.928),max(e*.918,e*.928),yy-.009,yy+.009,.46,.94,sh_)
+            for yy in (-.48,.72): b(min(e*.925,e*.955),max(e*.925,e*.955),yy,yy+.15,.72,.75,'#d8d4e8')
+            b(min(e*.90,e*1.10),max(e*.90,e*1.10),.93,1.06,1.03,1.15,sh_)
+            for yy in (-1.35,1.35): n_=14; P=[(x+e*r3,y+d*yy+r2*math.cos(math.pi*k/n_),.36+r2*math.sin(math.pi*k/n_)) for r3 in (.90,.965) for r2 in (.40,.46) for k in range(n_+1)]; m1=n_+1; F=[(m1*2+k,m1*2+k+1,m1*3+k+1,m1*3+k) for k in range(n_)]+[(m1+k,m1+k+1,m1*3+k+1,m1*3+k) for k in range(n_)]; g.poly(P,F+[f_[::-1] for f_ in F],sh_)
+        b(-.26,.26,-2.19,-2.17,.50,.64,'#e8e4d0'); b(-.26,.26,2.17,2.19,.44,.56,'#e8e4d0'); b(-.40,.40,2.10,2.13,.62,.78,'#2a2840'); b(-.60,.60,-1.42,-1.0,1.03,1.06,'#5a6a98')
     for a in (-1,1): b(a*.62-.2,a*.62+.2,2.09,2.14,.62,.80,'#fff2c0',1.); b(a*.62-.2,a*.62+.2,-2.14,-2.09,.62,.80,'#ff4a4a',.9)
     b(-.95,.95,2.05,2.18,.36,.52,'#8a86b0'); b(-.95,.95,-2.18,-2.05,.36,.52,'#8a86b0')
     n=16
@@ -116,13 +162,21 @@ def build_street(seed=5):
         for i in range(2,16,3): c=SIGN[(i+k)%6]; g.cyl(P[i][0],y,P[i][2]-.42,P[i][2]-.05,.17,c,10,.13,.85)
     for i in range(60):                                   # skyline beyond the street
         x=r.uniform(-120,120); y=r.uniform(155,330); h=r.uniform(30,95)*(1 if abs(x)>14 else .45); w=r.uniform(8,18); h=h if abs(x-y*.114)>48 else min(h,26); g.box(x-w/2,x+w/2,y,y+w,0,h,r.choice(WALLS))
+        if RICH:                                         # floors of dim and lit windows, ledges, roof gear
+            r2=random.Random(i); hue=r2.choice(['#ffcf72','#ffdf9a','#9fc8ff'])
+            nx=int(w/1.5); 
+            for fz in range(int((h-3)/2.6)):
+                z=2+fz*2.6; lit=r2.random()<.16
+                for q in range(nx): a=x-w/2+.35+(w-.7)*q/nx; o_=lit and r2.random()<.8 or r2.random()<.13; g.box(a,a+.85,y-.06,y,z,z+1.5,hue if o_ else '#33305c',.75 if o_ else 0)
+            for zc in (h*.33,h*.66,h): g.box(x-w/2-.35,x+w/2+.35,y-.35,y+w+.35,zc-.35,zc+.25,'#5a4468')
+            g.box(x-w*.25,x+w*.2,y+1,y+w*.7,h,h+r2.uniform(2,5),'#5a4468'); g.cyl(x+w*.1,y+w*.4,h,h+r2.uniform(7,14),.12,'#2c2850',5); g.cyl(x-w*.32,y+w*.3,h,h+2.4,1.0,'#6a4458',12)
         for _ in range(26): a,z=x+r.uniform(-.42,.38)*w,r.uniform(3,h-3); g.box(a,a+.9,y-.12,y,z,z+1.5,'#ffcf72',.9)
     f.make('Ground',mat,ink,0); g.make('Street',mat,ink,.036)
     lf=G(); 
     tm=T.toon('Leaf','#4f8f7e',shade=H._shade_for('#4f8f7e','#2c4a78'),rim=True,rim_dir=tuple(MDIR)); 
     for s in (-1,1):
         for k in range(-2,9):
-            if (k+(s>0))%2: y=k*11+(3 if s>0 else 0)+4; o=link(bpy.data.objects.new('Tree',W.puff_mesh('Tr%d%d'%(s,k),k+20*(s>0),[]))); o.data.polygons.foreach_set('use_smooth',[True]*len(o.data.polygons)); T.finish(o,'Tree',tm,(s*5.75,y,3.4),(0,0,k),.05,True,0,None); o.scale=(1.25,1.25,1.15)
+            if (k+(s>0))%2: y=k*11+(3 if s>0 else 0)+4; import rich; o=rich.leafy('Tree',k+20*(s>0),mat); o.location=(s*5.75,y,3.4); o.rotation_euler=(0,0,k); o.scale=(1.55,1.55,1.45)
 def bowl():
     """noodle bowl + chopsticks; origin at the bowl's rim centre"""
     tn=lambda n,c,s_:T.toon(n,c,shade=H._shade_for(c,s_),rim=True); root=link(bpy.data.objects.new('Bowl',None)); mk=[]
