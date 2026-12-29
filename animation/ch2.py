@@ -56,7 +56,7 @@ def frame(f):
         he.set(p,(.30+.035*max(0,sw),0,0),-90); he.express('neutral',blink=1. if .40<t<.50 or t>2.7 else 0.,grin=1. if t<1.3 else 0.)
         x=SX-max(0,T_HIT-t)*V_S*(1-.12*ez((t-T_HIT+.3)/.3)); ph=(x-SX)/(1.15*sis.kk); r_=mixp(P(),runpose(ph,1.7,15,.85),.62); r_.update(OPENS); s_=mixp(r_,HUGS,w) if t<T_HIT+.3 else dict(HUGS); s_['spine']=(s_['spine'][0]+6*sw+2*sq,0,0); s_['head']=(s_['head'][0]-3*sq,0,s_['head'][2]+3*math.sin(t*1.7)*w); s_['dz']=.035*abs(math.sin(2*math.pi*ph))*(1-w)
         rset(sis,s_,(x,-.02,0),90); sis.express('neutral',blink=1. if t>T_HIT+.15 else 0.,grin=1.)
-        fl=flick(t-3.9); c_=V((lp(-.95,-.62,ez(k)),lp(-2.95,-2.05,ez(k)),lp(1.05,1.16,k))); return c_,look(c_,(lp(-.12,.16,ez(t/1.5)),.05,lp(.98,1.10,ez(k)))),lp(33,38,k),(V((.1,0,1.))-c_).length,1.8,fl
+        fl=flick(t-3.9); c_=V((lp(-.95,-.62,ez(k)),lp(-2.95,-2.05,ez(k)),lp(1.05,1.16,k))); return c_,look(c_,(lp(-.12,.16,ez(t/1.5)),.05,lp(1.05,1.14,ez(k)))),lp(33,38,k),(V((.1,0,1.))-c_).length,1.8,fl
     if SH=='D':                          # his chin on her hair, then the bulb nobody looks at
         br=.7*math.sin(t*2.6); he.set(P(HUGH,spine=(11+br,0,0),head=(34,0,-4)),(.30,0,0),-90); he.express('neutral',blink=1.); rset(sis,P(HUGS,spine=(8,0,0),head=(-18,0,36)),(SX,-.02,0),90); sis.express('neutral',blink=1.,grin=1.)
         e=ez((t-.75)/1.0); fl=flick(t+.8); c_=V((-.62,-1.55,lp(1.18,1.42,e))); return c_,look(c_,V((.14,0,1.24)).lerp(BP+V((0,0,-.05)),e),lp(0,-3,e)),lp(35,50,e),lp(1.7,2.15,e),1.8,fl

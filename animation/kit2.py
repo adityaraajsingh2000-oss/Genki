@@ -49,3 +49,19 @@ def go(SH,N,frame,vs):
         c_,q,l,foc,fs=frame(f); cam.location=c_; cam.rotation_euler=q.to_euler(); cd.lens=l; cd.dof.focus_distance=foc; cd.dof.aperture_fstop=fs; bpy.context.view_layer.update(); R_.filepath=p; bpy.ops.render.render(write_still=True); n+=1
     print('OK',SH,n,'frames',round((time.time()-t0)/max(1,n),1),'s each')
 SQ=dict(thL=D(.02,.16,-1),shL=D(-.03,.05,-1),thR=D(.02,-.16,-1),shR=D(-.03,-.05,-1))          # legs, standing square
+import json
+LIP=json.load(open('/root/w/proj/demo/lip1.json'))
+def talk(v,who,T):                       # mouth shapes follow the recorded voice.  who: H hero, R Ren, P Pim; T = seconds in the voice track
+    i=int(T*24); x=LIP[i] if 0<=i<len(LIP) else ['',0]; y=max((LIP[j][1] for j in range(max(0,i-1),min(len(LIP),i+1)) if LIP[j][0]==who),default=0)
+    H.set_talk(v.h,None if x[0]!=who or y<.018 else ('a' if y>.085 else 'e' if (i//2)%3 else 'o' if 0 else 'a'),min(1.,.35+y*5))
+class Bulbs:
+    """light bulbs hanging from the ceiling, in groups that can be lit one by one"""
+    def __init__(s,pts,zc,groups=6):
+        s.e=[]; s.l=[]; g=G(); GR=[G() for _ in range(groups)]; s.n=groups; cen=[[] for _ in range(groups)]
+        for i,(x,y,z) in enumerate(pts):
+            g.cyl(x,y,z+.13,zc,.004,'#3a2f4a',5); g.cyl(x,y,z+.05,z+.135,.026,'#c9a46a',10,.018); q=i%groups; n=14; pr=[(.022,.055),(.030,.03),(.046,.0),(.052,-.03),(.044,-.062),(.022,-.082),(.004,-.088)]; P_=[(x+r_*math.cos(6.2832*k/n),y+r_*math.sin(6.2832*k/n),z+dz) for r_,dz in pr for k in range(n)]; GR[q].poly(P_,[(j*n+k,j*n+(k+1)%n,(j+1)*n+(k+1)%n,(j+1)*n+k)[::-1] for j in range(len(pr)-1) for k in range(n)],'#ffffff'); cen[q].append(V((x,y,z)))
+        g.make('BulbTops',dmat('DSet'),dink(),0)
+        for q in range(groups):
+            m,nt=newmat('Glass%d'%q); p=nt.nodes.new('ShaderNodeBsdfPrincipled'); p.inputs['Base Color'].default_value=T.lin('#dfe6f2'); p.inputs['Roughness'].default_value=.08; p.inputs['Metallic'].default_value=.35; p.inputs['Emission Color'].default_value=T.lin('#ffd27a'); p.inputs['Emission Strength'].default_value=0; o=nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(p.outputs[0],o.inputs[0]); me=bpy.data.meshes.new('Glass'); me.from_pydata(GR[q].v,[],GR[q].f); me.polygons.foreach_set('use_smooth',[True]*len(me.polygons)); me.materials.append(m); ob_=link(bpy.data.objects.new('Glass',me)); ob_.visible_shadow=False; s.e.append(p.inputs['Emission Strength']); c=sum(cen[q],V())/max(1,len(cen[q])); s.l.append(plamp('BL%d'%q,(c.x,c.y,c.z-.15),0,'#ffd28a',.5,shadow=False))
+    def lit(s,k,e=5.,w=14):              # k: list of brightness per group
+        for i in range(s.n): v=k[i] if i<len(k) else 0; s.e[i].default_value=e*v; s.l[i].energy=w*v
