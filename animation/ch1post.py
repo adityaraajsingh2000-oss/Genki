@@ -2,7 +2,7 @@
 import sys,json,os,subprocess,math,numpy as np,cv2; sys.path.insert(0,'/root/w/proj/demo'); import cpost as K, post as Q
 from cpost import *; O=B+'ch1/'; FG=os.environ.get('FG','fg'); PD=os.environ.get('PD','p'); FPS=24
 N=dict(A=120,B=108,C=92,D=104,E=96,F=84,G=30,H=126,I=168,J=124,K=138,L=96,M=132)
-CAP=dict(A=[(.35,2.3,"You're nineteen."),(2.4,4.9,'You deliver parcels.')],B=[(.2,2.3,'You have never missed a day.'),(2.5,4.4,'Not once.')],C=[(1.95,3.75,'Nobody has ever noticed.')],D=[(.15,2.1,'Last stop: a weather station'),(2.1,4.25,'on a mountain with no road.')],
+CAP=dict(A=[(1.25,2.4,"You're nineteen."),(2.5,4.9,'You deliver parcels.')],B=[(.2,2.3,'You have never missed a day.'),(2.5,4.4,'Not once.')],C=[(1.95,3.75,'Nobody has ever noticed.')],D=[(.15,2.1,'Last stop: a weather station'),(2.1,4.25,'on a mountain with no road.')],
  E=[(.3,1.9,'You knock.'),(2.75,3.95,'4:44 in the afternoon.')],F=[(.3,1.5,'Blue sky.'),(1.55,3.1,'Not one cloud.')],G=[],H=[],I=[(.3,1.85,'Three hundred million volts.'),(1.95,3.4,"You check if you're dead."),(3.5,4.5,"You're not."),(4.65,6.9,'You check again.')],
  J=[(.45,1.95,'An old woman opens the door.'),(2.0,3.3,'She looks at the crater.'),(3.4,5.1,'She looks at you.')],K=[(1.4,3.05,'"You\'re late," she says.'),(3.3,5.65,'And she signs for the parcel.')],L=[(.15,2.0,'Inside: one pair of rubber boots.'),(2.1,3.9,'Your size.')],M=[(.2,1.70,'"How did you..."')])
 _p={}
@@ -98,6 +98,7 @@ def frame(s,f):
     if s in 'JM': im=steam(im,(fx['hair'][0],max(40,fx['hair'][1]-50)),t,300,.8); im=arcs(im,(fx['hair'][0],fx['hair'][1]-60),150,f,2) if (f//2)%27 in (3,4,9) else im
     if s=='M' and fx['slam']>0: u=fx['slam']; im=dust(im,(fx['dr'][0],fx['dr'][1]+260),u,120,3,'#fff4e0'); q=max(0,1-u/.25); im=xf(im,1+.02*q,12*q*math.sin(f*2.7),9*q*math.cos(f*3.3))
     im=Q.grade(im,f,'Z')
+    if s=='A': im=paste(im,tx('10 YEARS EARLIER',92,col=(255,214,74),track=10),W/2,250,ez((t-.12)/.25)*(1-ez((t-2.3)/.3)))
     if s=='B': im=tag(im,'DAYS MISSED','0',t,.5)
     if s=='C': im=tag(im,'THANK-YOUS','0',t,2.35)
     if s=='M':
