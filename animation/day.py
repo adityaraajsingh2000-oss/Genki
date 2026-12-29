@@ -26,7 +26,7 @@ if SH=='F':                              # he hides round the corner; the lightn
         t=f/FPS; u=t-TZ; hit=u>=0; j=damp(u,26,5); v=h2 if hit else he; show(he,not hit); show(h2,hit); pk=ez((t-.55)/.3)*(1-ez((t-1.25)/.25)); br=.8*math.sin(t*7)
         sq=dict(thL=D(.95,.35,-.16),shL=D(.0,.0,-1),thR=D(.95,-.35,-.16),shR=D(.0,.0,-1),ftL=0,ftR=0)
         hug=P(head=(10-8*pk,0,24+34*pk),neck=(6,0,10*pk),spine=(20+br-6*pk,0,10*pk),chest=(10,0,0),uaL=D(.75,.25,-.65),faL=D(.55,-.65,.10),uaR=D(.75,-.25,-.65),faR=D(.55,.65,.0),**sq); zp=P(head=(-12+8*j,5*j,0),spine=(-4,3*j,0),uaL=D(.10,.95,.35+.15*j),faL=D(.2,.7,.75),uaR=D(.10,-.95,.35-.15*j),faR=D(.2,-.7,.75),fiL=0,fiR=0,**sq); aft=P(head=(16,0,14),neck=(6,0,0),spine=(14,0,0),chest=(6,0,0),uaL=D(.25,.35,-1),faL=D(.55,.0,-.6),uaR=D(.25,-.35,-1),faR=D(.55,0,-.6),spL=-4,spR=-4,**sq)
-        p=hug if not hit else mixp(zp,aft,ez((u-.42)/.4)); v.set(p,(-1.15,-.42,0),14 if not hit else 8); v.express('surprised' if (hit and u<.6) or (1.62<t<TZ) else 'neutral',1,blink=1. if .2<t<.3 or 1.02<u<1.12 or 1.4<u<1.5 else 0.,grin=1. if 1.3<t<1.62 else 0.)
+        p=hug if not hit else mixp(zp,aft,ez((u-.42)/.4)); v.set(p,(-1.15,-.42,0),14 if not hit else 8); mood(v,'worried' if t<1.3 else 'smile' if t<1.62 else 'shock' if (not hit or u<.6) else 'flat',blink=1. if .2<t<.3 or 1.02<u<1.12 or 1.4<u<1.5 else 0.)
         wear(BO,v,14); hq=v.h['head'].matrix_world if 0 else None; bpy.context.view_layer.update(); hm=v.h['head'].matrix_world; pot.matrix_world=hm@Matrix.Translation((0,.015,.165))@Matrix.Rotation(math.radians(150),4,'Z')@Matrix.Diagonal((2.05,2.05,2.5,1)) if not hit else Matrix.Translation((-1.15-1.0*min(u,.75),-.42-.5*min(u,.75),max(.10,1.45+1.9*u-5.2*u*u)))@Matrix.Rotation(min(u,.75)/.75*9.42,4,'X')@Matrix.Diagonal((1.6,1.6,1.7,1))
         ST.upd(u,.25); k=ez(f/N); sk=.02*math.exp(-u*7) if hit else 0; c_=V((lp(.10,.02,k)+sk*math.sin(f*2.9),lp(-4.55,-4.2,k),1.22+sk*math.sin(f*4.1))); return c_,look(c_,(lp(.34,.22,k),0,1.12),sk*60*math.sin(f*3.3)),27,4.0,4.
     go(SH,N,frame,[he,h2])
@@ -54,8 +54,8 @@ if SH in('G','GB'):
     def frame(f):
         t=f/FPS+(TZ+1.55 if SH=='GB' else 0); u=t-TZ; hit=u>=0; j=damp(u,26,5); v=h2 if hit else he; show(he,not hit); show(h2,hit); br=.7*math.sin(t*3)
         t2=f/FPS
-        if SH=='G': up=ez((t-1.5)/1.1); p=mixp(ADD,TOP,up); p=mixp(p,TOP,1 if hit else 0); gm.express('surprised' if .02<u<1.6 else 'neutral',.9,blink=1. if 1.1<t<1.2 or 3.0<t<3.1 else 0.,grin=0.)
-        else: w=ez((t2-.25)/.22); p=mixp(mixp(TOP,ADD,min(1,w*2)),FIN,max(0,w*2-1)); p=mixp(p,JOY,ez((t2-1.75)/.3)); gm.express('neutral',blink=1. if 1.2<t2<1.3 else 0.,grin=1. if t2>1.5 else 0.)
+        if SH=='G': up=ez((t-1.5)/1.1); p=mixp(ADD,TOP,up); p=mixp(p,TOP,1 if hit else 0); mood(gm,'focus' if u<=.02 else 'shock' if u<1.6 else 'puzzled',blink=1. if 1.1<t<1.2 or 3.0<t<3.1 else 0.)
+        else: w=ez((t2-.25)/.22); p=mixp(mixp(TOP,ADD,min(1,w*2)),FIN,max(0,w*2-1)); p=mixp(p,JOY,ez((t2-1.75)/.3)); mood(gm,'focus' if t2<.9 else 'happy' if t2>1.2 else 'puzzled',blink=1. if 1.2<t2<1.3 else 0.)
         hop=.10*abs(math.sin((t2-2.05)*7.5)) if SH=='GB' and t2>2.05 else 0.; pset(gm,p,(GX,.28,hop),20)
         a=rpt(gm,'hand.R',.6); b=rpt(gm,'hand.L',.6)
         if SH=='GB' and t2>1.75: tip=a+V((.25,0,1.)); hold=a
@@ -66,7 +66,7 @@ if SH in('G','GB'):
         w_b=0 if SH=='G' else max(0,(t2-.40)/1.25); B0=V((GX-.28,-.52,.05)); H2=V((HX,HY,H_(HX,HY)+.05)); k_=min(1,w_b); ball.location=B0.lerp(H2,k_)+V((0,0,3.4*4*k_*(1-k_)*(1 if k_<1 else 0))); ball.hide_render=k_>=1
         g_=ez((t-2.2)/.4); cal=P(head=(-10*g_,0,-30*g_+8*math.sin(t*1.8)*(1-g_)),neck=(-3*g_,0,-8*g_),spine=(-2+br,0,0),chest=(-2,0,0),uaL=D(.10,.30,-1),faL=D(.35,-.20,-1),uaR=D(.10,-.30,-1),faR=D(.35,.20,-1),spL=8*g_,spR=8*g_,fiL=.5,fiR=.5,**SQ)
         zp=P(head=(-14+8*j,6*j,0),spine=(-6+5*j,3*j,0),uaL=D(.10,.95,.25+.15*j),faL=D(.25,.75,.65),uaR=D(.10,-.95,.25-.15*j),faR=D(.25,-.75,.65),fiL=0,fiR=0,**SQ); aft=P(head=(14,0,-20*(1 if SH=='GB' else 0)),neck=(4,0,0),spine=(8,0,0),chest=(4,0,0),uaL=D(.10,.32,-1),faL=D(.25,.10,-1),uaR=D(.10,-.32,-1),faR=D(.25,-.10,-1),spL=-5,spR=-5,fiL=.5,fiR=.5,**SQ)
-        v.set(cal if not hit else mixp(zp,aft,ez((u-.42)/.45)),(-.45,0,.10*max(0,1-u/.22)*(u>0)),0); v.express('surprised' if hit and u<.6 else 'neutral',1,blink=1. if .7<t<.8 or 2.7<t<2.8 or 1.0<u<1.1 or 2.6<u<2.72 or 3.9<u<4.0 else 0.,grin=1. if 2.6<t<TZ else 0.); wear(BO,v,0); ST.upd(u)
+        v.set(cal if not hit else mixp(zp,aft,ez((u-.42)/.45)),(-.45,0,.10*max(0,1-u/.22)*(u>0)),0); mood(v,'worried' if t<2.6 else 'proud' if not hit else 'shock' if u<.6 else 'flat',blink=1. if .7<t<.8 or 2.7<t<2.8 or 1.0<u<1.1 or 2.6<u<2.72 or 3.9<u<4.0 else 0.); wear(BO,v,0); ST.upd(u)
         k=ez(f/N); sk=.03*math.exp(-u*7) if hit else 0
         if SH=='G': c_=V((lp(.10,.18,k)+sk*math.sin(f*2.9),lp(-5.1,-4.5,k),lp(.80,.95,k)+sk*math.sin(f*4.1))); return c_,look(c_,(.42,0,lp(1.42,1.45,k)),sk*50*math.sin(f*3.3)),29,4.8,4.
         c_=V((lp(-1.5,-1.75,k),lp(-3.1,-3.4,k),1.50)); return c_,look(c_,(lp(.75,.80,k),2.0,lp(1.40,1.30,k))),29,3.6,5.
@@ -98,10 +98,10 @@ if SH=='H':                              # 4:43 pm, thirty thousand feet: he sta
     def frame(f):
         t=f/FPS; br=.6*math.sin(t*3.2); a=ez((t-.15)/.45); b=ez((t-2.1)/.35); c=ez((t-4.3)/.35); e=ez((t-5.7)/.3)
         sit=P(head=(20,0,0),spine=(16,0,0),uaL=D(.2,.3,-1),faL=D(.7,-.2,-.3),uaR=D(.2,-.3,-1),faR=D(.7,.2,-.3),thL=D(.7,.16,-.5),shL=D(-.3,.05,-1),thR=D(.7,-.16,-.5),shR=D(-.3,-.05,-1)); hands_=P(head=(6,0,14*math.sin(t*1.3)),neck=(3,0,0),spine=(3+br,0,0),chest=(2,0,0),uaL=D(.30,.28,-1),faL=D(.62,-.62,.42),uaR=D(.30,-.28,-1),faR=D(.62,.62,.42),spL=5,spR=5,fiL=.30,fiR=.30,**SQ); opn=P(head=(-2,8*math.sin(t*2.2),18*math.sin(t*1.3)),spine=(1+br,0,0),chest=(0,0,0),uaL=D(.22,.62,-.85),faL=D(.62,.50,.10),uaR=D(.22,-.62,-.85),faR=D(.62,-.50,.10),spL=10,spR=10,fiL=.1,fiR=.1,**SQ); bow=P(head=(18,0,0),neck=(8,0,0),spine=(30,0,0),chest=(8,0,0),uaL=D(.25,.22,-1),faL=D(.20,-.10,-1),uaR=D(.25,-.22,-1),faR=D(.20,.10,-1),**SQ); wat=P(head=(24,0,16),neck=(6,0,8),spine=(4,0,0),uaL=D(.42,.34,-.8),faL=D(.62,-.70,.34),uaR=D(.05,-.32,-1),faR=D(.15,-.10,-1),**SQ)
-        p=mixp(sit,hands_,a); p=mixp(p,opn,b); p=mixp(p,bow,c); p=mixp(p,wat,e); he.set(p,(0,.10,0),0); he.express('neutral',blink=1. if .9<t<1. or 2.9<t<3.0 or 4.45<t<5.4 else 0.,grin=1. if 2.3<t<4.2 else 0.); wear(BO,he,0)
+        p=mixp(sit,hands_,a); p=mixp(p,opn,b); p=mixp(p,bow,c); p=mixp(p,wat,e); he.set(p,(0,.10,0),0); mood(he,'worried' if t<2.3 else 'shy' if t<4.2 else 'guilty',blink=1. if .9<t<1. or 2.9<t<3.0 or 4.45<t<5.4 else 0.); wear(BO,he,0)
         for i,(v,(x,y,ry)) in enumerate(zip(PX,SEAT)):
             tn_=ez((t-.45-.12*i)/.25); ls=ez((t-2.3-.1*i)/.3); lk=math.degrees(math.atan2(x,y-.1))*.6
-            q=P(head=(lp(14,-2,tn_)+(6 if i==2 else 0)*ls,(10 if i%2 else -8)*ls,-lk*tn_-ry),neck=(3,0,0),spine=(-3+.6*math.sin(t*2+i),0,0),thL=D(1,.16,-.06),shL=D(.05,.02,-1),thR=D(1,-.16,-.06),shR=D(.05,-.02,-1),uaL=D(.30,.36,-1),faL=D(1,.05,-.12),uaR=D(.30,-.36,-1),faR=D(1,-.05,-.12)); kk=v.kk; pset(v,q,(x,y-.05,.60-.93*kk),ry,ground=False) if v.kk!=1 else rset(v,q,(x,y-.05,.60-.93),ry,ground=False); v.express('surprised' if t>2.4+.1*i and i in (0,2,5) else 'neutral',.7,blink=1. if (t*1.0+i*.37)%2.3<.09 else 0.)
+            q=P(head=(lp(14,-2,tn_)+(6 if i==2 else 0)*ls,(10 if i%2 else -8)*ls,-lk*tn_-ry),neck=(3,0,0),spine=(-3+.6*math.sin(t*2+i),0,0),thL=D(1,.16,-.06),shL=D(.05,.02,-1),thR=D(1,-.16,-.06),shR=D(.05,-.02,-1),uaL=D(.30,.36,-1),faL=D(1,.05,-.12),uaR=D(.30,-.36,-1),faR=D(1,-.05,-.12)); kk=v.kk; pset(v,q,(x,y-.05,.60-.93*kk),ry,ground=False) if v.kk!=1 else rset(v,q,(x,y-.05,.60-.93),ry,ground=False); mood(v,('shock' if i in (0,2,5) else 'worried') if t>2.4+.1*i else ('puzzled' if t>.5+.12*i else 'calm'),blink=1. if (t*1.0+i*.37)%2.3<.09 else 0.)
         k=ez(f/N); tr=.006*math.sin(f*1.7); c_=V((lp(.42,.20,k),lp(-3.3,-2.35,k),lp(1.45,1.55,k)+tr)); return c_,look(c_,(0,.6,lp(1.20,1.36,k)+tr*.5),1.2*math.sin(t*.8)),lp(27,29,k),lp(3.4,2.5,k),4.
     go(SH,N,frame,[he]+PX)
 if SH=='HB':                             # from outside: 4:44, and an airliner that is suddenly fully charged

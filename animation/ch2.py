@@ -1,5 +1,5 @@
 # Chapter 2 at home (24 fps, whole frames: set + people).  python ch2.py <shot> f0 f1 step pct samples outdir   |   python ch2.py family
-import sys,os; sys.path.insert(0,'/root/w/proj/demo'); from cast3 import *; from home import *; from kitchen import *; from detail import *; import home,time
+import sys,os; sys.path.insert(0,'/root/w/proj/demo'); from cast3 import *; from home import *; from kitchen import *; from detail import *; from face import *; import home,time
 FPS=24; O='/root/w/proj/demo/ch2/'; os.makedirs(O,exist_ok=True); SH=sys.argv[1]; N=dict(A=112,B=196,C=158,D=74,E=112)
 T.reset_scene(); sc=bpy.context.scene; R_=sc.render; KEY=V((-.55,-.70,.46)).normalized(); lights(sc,KEY); L.render_settings(sc,'preview'); depth.light(sc,T,sun=5.2,sky=.42,angle=.8,scol='#ffd9a0',wcol='#8f9fd8',hcol='#c9b4cc',gcol='#8a6a70'); R_.use_compositing=False; sc.eevee.use_overscan=False; sc['key_dir']=tuple(KEY)
 cd=bpy.data.cameras.new('c'); cam=link(bpy.data.objects.new('c',cd)); sc.camera=cam; cd.clip_start=.05; cd.dof.use_dof=True
@@ -46,19 +46,19 @@ def frame(f):
         a=ez((t-.7)/.55); b=ez((t-1.55)/.45); c=ez((t-3.1)/.5); br=.6*math.sin(t*5)
         lean=P(head=(16-3*a,0,-10*a),neck=(4,0,0),spine=(-7+br,0,0),chest=(-3+br,0,0),thL=D(.16,.08,-1),shL=D(.02,.02,-1),thR=D(.20,-.10,-1),shR=D(.05,-.04,-1),uaL=D(-.20,.30,-1),faL=D(-.05,.10,-1),uaR=D(-.20,-.30,-1),faR=D(-.05,-.10,-1),fiL=.5,fiR=.5)
         up=P(head=(17,0,-14+4*math.sin(t*5)),neck=(6,0,0),spine=(3+br,0,0),chest=(1+br,0,0),thL=D(.05,.10,-1),shL=D(-.03,.03,-1),thR=D(-.02,-.10,-1),shR=D(-.06,-.03,-1),uaR=D(.40,-.95,.20),faR=D(-.25,.62,.85),uaL=D(.10,.42,-1),faL=D(.62,.32,-.30),spL=14*b*(1-c),spR=10*b*(1-c),fiL=.15,fiR=.35)
-        he.set(mixp(lean,up,b),(lp(2.42,1.95,a),0.,0),-90+18*b); he.express('surprised' if t<.7 else 'neutral',.5 if t<.7 else 1,blink=1. if .62<t<.76 or 2.55<t<2.66 else 0.,grin=1. if t>1.75 else 0.)
-        h_=ez((t-.35)/.5); q=ez((t-2.3)/.5); rset(sis,P(head=(-20*h_,8*q,16*(1-h_)),neck=(-5*h_,0,0),uaL=D(-.12,.30,-1),faL=D(-.05,-.25,-1),uaR=D(-.12,-.30,-1),faR=D(-.05,.25,-1),spine=(-3,0,0),fiL=.5,fiR=.5),(-.10,.10,0),78); sis.express('neutral',blink=1. if 1.30<t<1.40 or 2.05<t<2.15 or 2.75<t<2.85 else 0.)
+        he.set(mixp(lean,up,b),(lp(2.42,1.95,a),0.,0),-90+18*b); mood(he,'worried' if t<.7 else 'soft' if t<1.75 else 'happy',blink=1. if .62<t<.76 or 2.55<t<2.66 else 0.)
+        h_=ez((t-.35)/.5); q=ez((t-2.3)/.5); rset(sis,P(head=(-20*h_,8*q,16*(1-h_)),neck=(-5*h_,0,0),uaL=D(-.12,.30,-1),faL=D(-.05,-.25,-1),uaR=D(-.12,-.30,-1),faR=D(-.05,.25,-1),spine=(-3,0,0),fiL=.5,fiR=.5),(-.10,.10,0),78); mood(sis,'worried' if t<3.2 else 'puzzled',blink=1. if 1.30<t<1.40 or 2.05<t<2.15 or 2.75<t<2.85 else 0.)
         c_=V((lp(-1.18,-1.02,k),-1.55,.92)); return c_,look(c_,(lp(.98,1.06,k),.15,1.10)),lp(27,29,k),2.6,2.4,1.
     if SH=='B':                          # the hall is quiet; the photo waits
         e=ez(k); c_=V((lp(-.55,.62,e),lp(-.75,.72,e),lp(1.34,1.60,e))); return c_,look(c_,(lp(.55,.75,e),1.46,lp(1.50,1.62,e)),lp(1.5,0,e)),lp(30,40,e),(V((.75,1.44,1.62))-c_).length,2.0,1.
     if SH=='C':
         sw=damp(t-T_HIT); w=ez((t-T_HIT+.10)/.30); en=ez((t-T_HIT-.25)/.75); sq=ez((t-2.6)/.6)*(1-ez((t-4.6)/.8)); p=mixp(mixp(P(OPENH,uaR=D(.05,-.35,-1),faR=D(.3,-.2,-1),uaL=D(.05,.35,-1),faL=D(.3,.2,-1),head=(16,0,0)),OPENH,ez((t-.25)/.45)),HUGH,en); br=.7*math.sin(t*2.6); p['spine']=(p['spine'][0]-13*sw+2.5*sq+br,0,0); p['chest']=(p['chest'][0]-7*sw+2*sq+br*.6,0,0); p['head']=(p['head'][0]+5*sq,0,-5*sq)
-        he.set(p,(.30+.035*max(0,sw),0,0),-90); he.express('neutral',blink=1. if .40<t<.50 or t>2.7 else 0.,grin=1. if t<1.3 else 0.)
+        he.set(p,(.30+.035*max(0,sw),0,0),-90); mood(he,'happy' if t<1.3 else 'soft',blink=1. if .40<t<.50 or t>2.7 else 0.)
         x=SX-max(0,T_HIT-t)*V_S*(1-.12*ez((t-T_HIT+.3)/.3)); ph=(x-SX)/(1.15*sis.kk); r_=mixp(P(),runpose(ph,1.7,15,.85),.62); r_.update(OPENS); s_=mixp(r_,HUGS,w) if t<T_HIT+.3 else dict(HUGS); s_['spine']=(s_['spine'][0]+6*sw+2*sq,0,0); s_['head']=(s_['head'][0]-3*sq,0,s_['head'][2]+3*math.sin(t*1.7)*w); s_['dz']=.035*abs(math.sin(2*math.pi*ph))*(1-w)
-        rset(sis,s_,(x,-.02,0),90); sis.express('neutral',blink=1. if t>T_HIT+.15 else 0.,grin=1.)
+        rset(sis,s_,(x,-.02,0),90); mood(sis,'happy',blink=1. if t>T_HIT+.15 else 0.)
         fl=flick(t-3.9); c_=V((lp(-.95,-.62,ez(k)),lp(-2.95,-2.05,ez(k)),lp(1.05,1.16,k))); return c_,look(c_,(lp(-.12,.16,ez(t/1.5)),.05,lp(1.05,1.14,ez(k)))),lp(33,38,k),(V((.1,0,1.))-c_).length,1.8,fl
     if SH=='D':                          # his chin on her hair, then the bulb nobody looks at
-        br=.7*math.sin(t*2.6); he.set(P(HUGH,spine=(11+br,0,0),head=(34,0,-4)),(.30,0,0),-90); he.express('neutral',blink=1.); rset(sis,P(HUGS,spine=(8,0,0),head=(-18,0,36)),(SX,-.02,0),90); sis.express('neutral',blink=1.,grin=1.)
+        br=.7*math.sin(t*2.6); he.set(P(HUGH,spine=(11+br,0,0),head=(34,0,-4)),(.30,0,0),-90); mood(he,'soft',blink=1.); rset(sis,P(HUGS,spine=(8,0,0),head=(-18,0,36)),(SX,-.02,0),90); mood(sis,'happy',blink=1.)
         e=ez((t-.75)/1.0); fl=flick(t+.8); c_=V((-.62,-1.55,lp(1.18,1.42,e))); return c_,look(c_,V((.14,0,1.24)).lerp(BP+V((0,0,-.05)),e),lp(0,-3,e)),lp(35,50,e),lp(1.7,2.15,e),1.8,fl
     if SH=='E':                          # a very pleased man in rubber boots; one glance at the clock; the ceiling
         a=ez((t-.95)/.35); u=t-T_Z; hit=u>=0; j=damp(u,26,5) if hit else 0; mn=43 if t<1.25 else 44; hands[0].rotation_euler=(0,2*math.pi*(4+mn/60)/12,0); hands[1].rotation_euler=(0,2*math.pi*mn/60,0)
@@ -67,7 +67,7 @@ def frame(f):
         zp=P(head=(-14+8*j,6*j,0),neck=(-5,0,0),spine=(-6+5*j,3*j,0),chest=(-4,0,0),uaL=D(.10,.95,.25+.15*j),faL=D(.25,.75,.65),uaR=D(.10,-.95,.25-.15*j),faR=D(.25,-.75,.65),fiL=.0,fiR=.0,**st_); aft=P(head=(10,0,0),neck=(4,0,0),spine=(5+br,0,0),chest=(3,0,0),uaL=D(.10,.32,-1),faL=D(.30,.10,-1),uaR=D(.10,-.32,-1),faR=D(.30,-.10,-1),spL=-3,spR=-3,fiL=.5,fiR=.5,**st_)
         p=cal if not hit else mixp(zp,aft,ez((u-.42)/.45)); v=h2 if hit else he; o_=he if hit else h2
         v.h['collection'].hide_render=False; o_.h['collection'].hide_render=True
-        v.set(p,(.20,-.10,.02+.10*max(0,1-u/.22)*(u>0)),12-4*a if not hit else 6); v.express('surprised' if hit and u<.55 else 'neutral',1 if hit and u<.55 else .5,blink=1. if (.3<t<.38 or 1.75<t<1.84 or .75<u<.86 or 1.25<u<1.33) else 0.,grin=1. if t<1.35 else 0.)
+        v.set(p,(.20,-.10,.02+.10*max(0,1-u/.22)*(u>0)),12-4*a if not hit else 6); mood(v,'proud' if t<1.35 else 'puzzled' if not hit else 'shock' if u<.55 else 'flat',blink=1. if (.3<t<.38 or 1.75<t<1.84 or .75<u<.86 or 1.25<u<1.33) else 0.)
         for i,s in enumerate('RL'): q=rpt(v,'shin.'+s); BO[i].location=(q.x,q.y+.02,max(0,q.z-.10)); BO[i].rotation_euler=(0,0,math.radians(8*(1 if s=='L' else -1)+8)); BO[i].scale=(1.62,1.55,1.40)
         w_=rpt(he,'hand.L',.62) if not hit else None
         if not hit: bowl.location=(w_.x,w_.y-.035,w_.z+.015); frame.b0=w_

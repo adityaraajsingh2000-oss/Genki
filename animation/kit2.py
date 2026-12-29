@@ -65,3 +65,22 @@ class Bulbs:
             m,nt=newmat('Glass%d'%q); p=nt.nodes.new('ShaderNodeBsdfPrincipled'); p.inputs['Base Color'].default_value=T.lin('#dfe6f2'); p.inputs['Roughness'].default_value=.08; p.inputs['Metallic'].default_value=.35; p.inputs['Emission Color'].default_value=T.lin('#ffd27a'); p.inputs['Emission Strength'].default_value=0; o=nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(p.outputs[0],o.inputs[0]); me=bpy.data.meshes.new('Glass'); me.from_pydata(GR[q].v,[],GR[q].f); me.polygons.foreach_set('use_smooth',[True]*len(me.polygons)); me.materials.append(m); ob_=link(bpy.data.objects.new('Glass',me)); ob_.visible_shadow=False; s.e.append(p.inputs['Emission Strength']); c=sum(cen[q],V())/max(1,len(cen[q])); s.l.append(plamp('BL%d'%q,(c.x,c.y,c.z-.15),0,'#ffd28a',.5,shadow=False))
     def lit(s,k,e=5.,w=14):              # k: list of brightness per group
         for i in range(s.n): v=k[i] if i<len(k) else 0; s.e[i].default_value=e*v; s.l[i].energy=w*v
+class Wire:
+    """a cable whose points can be moved every frame"""
+    def __init__(s,name,n,r,mat,m=6): s.n,s.m,s.r=n,m,r; s.me=bpy.data.meshes.new(name); s.me.from_pydata([(0,0,0)]*(n*m),[],[(i*m+k,i*m+(k+1)%m,(i+1)*m+(k+1)%m,(i+1)*m+k) for i in range(n-1) for k in range(m)]); s.me.polygons.foreach_set('use_smooth',[True]*len(s.me.polygons)); s.me.materials.append(mat); s.o=link(bpy.data.objects.new(name,s.me))
+    def set(s,a,b,sag=.2,side=V((0,0,0))):
+        a,b=V(a),V(b); L_=[a.lerp(b,i/(s.n-1))+V((0,0,-sag))*4*(i/(s.n-1))*(1-i/(s.n-1))+side*math.sin(3.1416*i/(s.n-1)) for i in range(s.n)]; c=[]
+        for i,p in enumerate(L_):
+            d=(L_[min(i+1,s.n-1)]-L_[max(i-1,0)]).normalized(); u=d.cross(V((0,1,0) if abs(d.y)<.9 else (1,0,0))).normalized(); w=d.cross(u)
+            for k in range(s.m): q=p+(u*math.cos(6.2832*k/s.m)+w*math.sin(6.2832*k/s.m))*s.r; c+=[q.x,q.y,q.z]
+        s.me.vertices.foreach_set('co',c); s.me.update()
+def onbone(v,bone,p):                    # a point given in the rest pose, carried by a bone
+    x=v.M[bone]@(v.rig.data.bones[bone].matrix_local.inverted()@V(p)); return v.loc+v.q@(x*getattr(v,'kk',1.))
+def text(name,s,size,mat,loc=(0,0,0),rot=(math.pi/2,0,0),font=None,align='CENTER'):
+    c=bpy.data.curves.new(name,'FONT'); c.body=s; c.size=size; c.align_x=align; c.align_y='CENTER'; c.extrude=.0008; o=bpy.data.objects.new(name,c)
+    if font: c.font=font
+    c.materials.append(mat); link(o); o.location=loc; o.rotation_euler=rot; o.visible_shadow=False; return o
+def wearsit(BO,v,yaw):                   # boots that follow the shin, for sitting
+    for i,s in enumerate('RL'):
+        a=rpt(v,'shin.'+s); u=(rpt(v,'shin.'+s,0.)-a).normalized(); BO[i].rotation_mode='QUATERNION'; BO[i].rotation_quaternion=V((0,0,1)).rotation_difference(u)@Quaternion((0,0,1),math.radians(yaw+8*(1 if s=='L' else -1))); BO[i].location=a-u*.10+V((0,.02,0)); BO[i].scale=(1.62,1.55,1.40)
+from face import *
