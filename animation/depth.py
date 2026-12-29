@@ -14,9 +14,9 @@ KIND=dict(
  metal=(.30,.85,.0,.0,.0,[((40,40,40),3,.12,.002)],.10),
  card =(.85,0.,.0,.0,.0,[((130,130,16),3,.25,.001)],.08),
  plain=(.62,0.,.0,.05,.0,[((30,30,30),3,.18,.002)],.06))
-MAP=(('Skin','skin'),('Hair','hair'),('Streak','hair'),('Shoe','leather'),('Sole','rubber'),('Leather','leather'),('Flap','leather'),('Boot','rubber'),('Bt','rubber'),('Gold','metal'),('Copper','metal'),('Buckle','metal'),('Watch','metal'),('Knit','knit'),('Shawl','knit'),('Fringe','knit'),('Band','cloth'),('Sock','knit'),('Wool','wool'),('Horn','card'),('G_Dark','card'),('G_Pink','skin'),('Jacket','cloth'),('Pants','cloth'),('Tee','cloth'),('Lining','cloth'),('Skirt','cloth'),('Hem','cloth'),('Wrap','cloth'),('P_','card'),('Ppl_Toon','cloth'))
+MAP=(('Leaf','wool'),('Skin','skin'),('Hair','hair'),('Streak','hair'),('Shoe','leather'),('Sole','rubber'),('Leather','leather'),('Flap','leather'),('Boot','rubber'),('Bt','rubber'),('Gold','metal'),('Copper','metal'),('Buckle','metal'),('Watch','metal'),('Knit','knit'),('Shawl','knit'),('Fringe','knit'),('Band','cloth'),('Sock','knit'),('Wool','wool'),('Horn','card'),('G_Dark','card'),('G_Pink','skin'),('Jacket','cloth'),('Pants','cloth'),('Tee','cloth'),('Lining','cloth'),('Skirt','cloth'),('Hem','cloth'),('Wrap','cloth'),('P_','card'),('Ppl_Toon','cloth'))
 #          photo    tile bump  dist  colour
-PHOTO=dict(Skin=('skin',.30,.30,.0016,.35),Shoe=('leather',.45,.6,.003,.6),Leather=('leather',.42,.9,.004,.9),Flap=('leather',.42,.9,.004,.9),Knit=('knit',.34,1.,.010,1.),Shawl=('knit',.42,1.,.014,1.),Fringe=('knit',.3,1.,.006,1.),Sock=('knit',.26,.9,.006,.9),Wool=('teddy',.42,1.,.015,.7),Horn=('bark',.35,.8,.005,.5),Jacket=('canvas',.24,1.,.005,1.),Lining=('jersey',.24,.8,.003,1.),Pants=('denim2',.42,1.,.004,1.),Tee=('jersey',.26,.8,.003,1.),Skirt=('linen',.30,1.,.004,1.),Hem=('linen',.3,1.,.004,1.),Ppl_Toon=('linen',.3,.8,.004,.8),G_Dark=('bark',.4,.6,.004,.6))
+PHOTO=dict(Leaf=('grass',1.1,1.,.22,1.),Skin=('skin',.30,.30,.0016,.35),Shoe=('leather',.45,.6,.003,.6),Leather=('leather',.42,.9,.004,.9),Flap=('leather',.42,.9,.004,.9),Knit=('knit',.34,1.,.010,1.),Shawl=('knit',.42,1.,.014,1.),Fringe=('knit',.3,1.,.006,1.),Sock=('knit',.26,.9,.006,.9),Wool=('teddy',.42,1.,.015,.7),Horn=('bark',.35,.8,.005,.5),Jacket=('canvas',.24,1.,.005,1.),Lining=('jersey',.24,.8,.003,1.),Pants=('denim2',.42,1.,.004,1.),Tee=('jersey',.26,.8,.003,1.),Skirt=('linen',.30,1.,.004,1.),Hem=('linen',.3,1.,.004,1.),Ppl_Toon=('linen',.3,.8,.004,.8),G_Dark=('bark',.4,.6,.004,.6))
 def photo_of(n):
     for k,v in PHOTO.items():
         if k in n: return v
@@ -59,12 +59,12 @@ def install(T):
         p=surface(nt,T,c,KIND[kind(name)],ph=photo_of(name)); nt.links.new(p.outputs[0],out.inputs[0]); m.diffuse_color=T.lin(color); m['fill']=color; m['deep']=1; return m
     T.toon=toon
 SUN,SKY=3.7,.80
-def light(sc,T,sun=None,sky=None,angle=2.2,scol='#ffe9c4',wcol='#8fb8f0'):
+def light(sc,T,sun=None,sky=None,angle=2.2,scol='#ffe9c4',wcol='#8fb8f0',hcol='#e2e6ee',gcol='#6f7a58'):
     """warm sun + blue sky light instead of the cel key"""
     o=bpy.data.objects['Light_Sun']; o.data.energy=SUN if sun is None else sun; o.data.color=T.lin(scol)[:3]; o.data.angle=math.radians(angle); o.data.use_shadow=True
     for x in bpy.data.objects:
         if x.type=='LIGHT' and x!=o: x.hide_render=True
-    w=sc.world or bpy.data.worlds.new('W'); sc.world=w; w.use_nodes=True; nt=w.node_tree; nt.nodes.clear(); g=N_(nt,'ShaderNodeTexCoord'); s=N_(nt,'ShaderNodeSeparateXYZ'); nt.links.new(g.outputs['Generated'],s.inputs[0]); r=N_(nt,'ShaderNodeValToRGB'); e=r.color_ramp.elements; e[0].position=.0; e[0].color=T.lin('#6f7a58'); e[1].position=1.; e[1].color=T.lin(wcol); x=e.new(.5); x.color=T.lin('#e2e6ee'); mr=N_(nt,'ShaderNodeMapRange'); mr.inputs[1].default_value=-1; nt.links.new(s.outputs[2],mr.inputs[0]); nt.links.new(mr.outputs[0],r.inputs[0]); b=N_(nt,'ShaderNodeBackground'); b.inputs[1].default_value=SKY if sky is None else sky; nt.links.new(r.outputs[0],b.inputs[0]); ou=N_(nt,'ShaderNodeOutputWorld'); nt.links.new(b.outputs[0],ou.inputs[0])
+    w=sc.world or bpy.data.worlds.new('W'); sc.world=w; w.use_nodes=True; nt=w.node_tree; nt.nodes.clear(); g=N_(nt,'ShaderNodeTexCoord'); s=N_(nt,'ShaderNodeSeparateXYZ'); nt.links.new(g.outputs['Generated'],s.inputs[0]); r=N_(nt,'ShaderNodeValToRGB'); e=r.color_ramp.elements; e[0].position=.0; e[0].color=T.lin(gcol); e[1].position=1.; e[1].color=T.lin(wcol); x=e.new(.5); x.color=T.lin(hcol); mr=N_(nt,'ShaderNodeMapRange'); mr.inputs[1].default_value=-1; nt.links.new(s.outputs[2],mr.inputs[0]); nt.links.new(mr.outputs[0],r.inputs[0]); b=N_(nt,'ShaderNodeBackground'); b.inputs[1].default_value=SKY if sky is None else sky; nt.links.new(r.outputs[0],b.inputs[0]); ou=N_(nt,'ShaderNodeOutputWorld'); nt.links.new(b.outputs[0],ou.inputs[0])
 def fill_rim(sc,T,cam,key,rim=1.1):
     """a weak cool light from behind so that people separate from the background"""
     d=bpy.data.lights.new('Rim','SUN'); d.energy=rim; d.color=T.lin('#bfe0ff')[:3]; d.use_shadow=False; o=bpy.data.objects.new('Rim',d); sc.collection.objects.link(o); return o
