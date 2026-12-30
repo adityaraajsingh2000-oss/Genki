@@ -1,0 +1,81 @@
+# sound effects and one continuous score for the first half, on the film's own clock
+import sys,json,numpy as np,soundfile as sf; sys.path.insert(0,'/root/w/proj/audio'); import sfxlib as L; from sfxlib import SR; from scipy import signal
+J=json.load(open('edl.json')); DUR=J['T']/24; ST={(a,b):t for a,b,c,t in J['ST']}; N=lambda s:ST[('ch2',s)]; rng=np.random.default_rng(8); B=L.Bus(DUR); put=B.put; W=sys.argv[1]
+_l=L.latch; L.latch=lambda d=.6:_l(max(d,.6))[:int(d*SR)]*np.linspace(1,0,int(d*SR))**.3
+_s=open('/root/w/proj/demo/audio.py').read(); exec(_s[_s.index('def step(g'):_s.index('w=np.stack(')]); hz=lambda m:440*2**((m-69)/12)
+NZ=lambda d,lo,hi,k: L.norm(L.bp(L.noise(d),lo,hi)*L.edecay(d,k))
+def amb(t0,t1,g,lo=160,hi=800,w=.3,rev=.05):
+    n=t1-t0; y=np.stack([L.norm(L.bp(L.pink(n+.05),lo,hi)) for _ in range(2)],1); t=np.arange(len(y))/SR; y*=(1-w+w*np.sin(2*np.pi*.17*t+t0)*np.sin(2*np.pi*.071*t))[:,None]; B.bed(y,t0,t1,g,.12,.12,rev)
+def hum(t0,t1,g,f=100): t=L.tt(t1-t0); put(sum(np.sin(2*np.pi*f*k*t)/k for k in (1,2,3,5))*L.env(len(t),.15,.15),t0,g,rev=.05)
+def strike(at,g=1.,inside=False):
+    put(NZ(.16,700,11000,30),at,1.25*g); put(L.impact(3.2,30,1.,1.2),at+.01,1.45*g,rev=.5); zap(.6,.85*g,at,170); put(L.norm(L.lp(L.brown(2.4),420)*L.edecay(2.4,1.7)),at+.03,1.*g,rev=.4,width=1); put(L.debris(1.1,80,250,3200),at+.1,.4*g,rev=.25,width=1); put(L.whoosh(.35,400,6000,.9),at-.33,.35*g)
+def foot(at,g=.3,p=0,soft=1): put(L.norm(L.thump(.15,105+rng.uniform(-8,8),28,.4)+.4*NZ(.15,700,3500 if soft else 6500,45),.9),at,g,p,rev=.12)
+def knock(at,g=.4,f=190,p=0,k=26): put(L.norm(L.thump(.22,f,k,.7)+.35*L.thump(.22,f*2.2,k*1.7,.5)),at,g,p,rev=.2)
+def clink(at,g=.2,f=2100,p=0): put(L.metal(f,.5,.8,1.6),at,g,p,rev=.25)
+def cloth(at,g=.16,p=0,d=.28): put(NZ(d,700,3800,14),at,g,p)
+def paper(at,g=.2,p=0,d=.3): t=L.tt(d); put(L.norm(L.hp(L.noise(d),1800)*(rng.random(len(t)//400+1).repeat(400)[:len(t)]**2)*L.env(len(t),.02,.12)),at,g,p,rev=.1)
+def ding(at,g=.2,f=1568,p=0,d=1.2): t=L.tt(d); put((np.sin(2*np.pi*f*t)+.4*np.sin(2*np.pi*f*2.76*t)*np.exp(-t*6))*np.exp(-t*4),at,g,p,rev=.4)
+def pop(at,g=.5): put(NZ(.12,900,12000,38),at,g); put(L.glass_shatter(.9,70),at+.01,g*.7,rev=.25,width=1); put(L.thump(.2,160,25,.6),at,g*.7)
+def ring(t0,t1,g,f): t=L.tt(t1-t0); put(np.sin(2*np.pi*f*t)*(1+.2*np.sin(2*np.pi*6*t))*L.env(len(t),.3,.3),t0,g,rev=.3)       # a bulb held alight
+def jet(at,d,g,pan,pk=.45): put(L.whoosh(d,90,2600,pk,1.8),at,g,np.linspace(pan,-pan,8),rev=.25,width=1); y=L.norm(L.lp(L.brown(d),500)); put(y*L.env(len(y),d*pk,d*(1-pk)*.8,1.5),at,g*.8,rev=.15)
+def heart(at,g=.5): put(L.thump(.3,52,14,.15),at,g); put(L.thump(.3,46,14,.1),at+.24,g*.75)
+def laugh(at,d,g): put(L.cheer(d,14),at,g,rev=.3) if 0 else put(L.norm(np.asarray(L.babble(d,18,dist_lp=2600)).reshape(-1,1)[:,0] if np.asarray(L.babble(.2,2)).ndim==1 else np.asarray(L.babble(d,18,dist_lp=2600)).mean(1))[:int(d*SR)]*np.abs(np.sin(2*np.pi*2.6*L.tt(d)))[:int(d*SR)]**.6*L.env(int(d*SR),.12,.5),at,g,rev=.3,width=1)
+if W=='sfx':
+    a=lambda s:ST[('cold2',s)]; q=a('L'); put(L.impact(1.2,44,.5,.8),q+.02,.35,rev=.3)                       # --- the army throws everything
+    rumble(3.0,.35,q,.05,.6)
+    for d_,p in ((.42,-.4),(.72,.2),(.98,-.2),(1.25,.4),(1.55,-.3),(1.85,.3)): put(NZ(.25,300,8000,16),q+d_,.55,p); put(L.whoosh(1.3,250,4200,.12,1.6),q+d_,.55,p,rev=.35,width=1); put(L.thump(.5,58,10,.6),q+d_,.55)
+    jet(a('M')-.1,2.5,1.05,-.6,.32); jet(a('M')+.25,2.2,.8,.7,.3); q=a('N'); amb(q,q+3.67,.30,200,2400,.1); jet(q-.2,3.2,.55,.5,.6)
+    for d_,p in ((1.35,-.3),(1.85,.3),(2.4,-.1)): put(NZ(.2,400,7000,18),q+d_,.42,p); put(L.whoosh(1.2,300,4600,.15,1.5),q+d_,.5,np.linspace(p,-.6,6),rev=.3)
+    q=a('O'); amb(q,q+2.5,.34,250,3200,.1); y=L.norm(L.lp(L.brown(2.6),900)); put(y*L.env(len(y),.05,.1),q,.6,width=1); put(L.riser(2.45,120,5200),q,.42,width=1); ring(q+.6,q+2.45,.03,900)
+    Q=N('A'); amb(Q,Q+4.67,.05); foot(Q+.15,.3); foot(Q+.65,.3); put(L.creak(.5,260,1500),Q+.3,.14,-.2); knock(Q+.72,.30,150); [zap(.25,.10,Q+z,40) for z in (1.4,2.85,3.9)]; cloth(Q+2.3); cloth(Q+3.1)    # home
+    Q=N('B'); amb(Q,Q+8.17,.04); [put(NZ(.02,2200,7000,220),Q+z,.09,.4) for z in np.arange(.2,8,.5)]; put(L.creak(.3,200,900),Q+4.1,.05,-.4)
+    Q=N('C'); amb(Q,Q+6.58,.04); [foot(Q+z,.24,-.4+.3*z) for z in (.05,.25,.45,.66)]; cloth(Q+.62,.30); put(L.thump(.25,110,20,.3),Q+.62,.3); cloth(Q+2.7,.12); cloth(Q+4.7,.12)
+    Q=N('D'); amb(Q,Q+3.08,.035); cloth(Q+.8,.10); hum(Q+1.6,Q+3.05,.02,120); zap(.4,.07,Q+2.1,30)
+    Q=N('E'); amb(Q,Q+4.67,.045); [clink(Q+z,.10,1700,.2) for z in (.12,.5)]; [put(NZ(.02,2200,7000,220),Q+z,.14,.3) for z in (.1,.6,1.1)]; strike(Q+1.10,.95); clink(Q+1.5,.25,1300); [knock(Q+1.5+z*.11,.22/(z+1),700,.3,50) for z in range(4)]; zap(.8,.18,Q+1.8,45); zap(.4,.1,Q+3.2,40)
+    Q=N('F'); amb(Q,Q+3.71,.10,90,500); [ding(Q+z,.05,1800+300*z,(-1)**int(z*3)*.5,.4) for z in (.2,.85,1.5,3.1)]; zap(1.0,.38,Q+.95,60,.7); put(L.whoosh(1.0,300,6000,.93),Q+1.0,.4,.5); strike(Q+1.95,.9); zap(.6,.2,Q+2.9,50)
+    Q=N('G'); amb(Q,Q+9.4,.09); [put(L.bird(.35),Q+z,.09,p,rev=.5) for z,p in ((.4,-.6),(2.2,.5),(8.2,.3))]; put(L.swish(.4,1200),Q+1.7,.14,.3); put(L.riser(1.3,160,6000),Q+2.6,.22,width=1); strike(Q+3.92,.95); zap(.6,.18,Q+4.9,45)
+    Q=N('GB'); put(L.swish(.25,2600),Q+.22,.45,-.2); knock(Q+.40,.65,900,-.2,45); put(L.whoosh(1.1,900,3000,.3),Q+.45,.16); knock(Q+1.65,.35,420,.4,40); clink(Q+1.7,.14,1500,.4); [foot(Q+2.05+z*.42,.26,-.2) for z in range(4)]; put(L.applause(1.5,60),Q+2.2,.08)
+    Q=N('H'); amb(Q,Q+6.83,.20,90,900,.05); hum(Q,Q+6.8,.03,86); ding(Q+.25,.10,1047); ding(Q+.6,.10,831); cloth(Q+1.4,.2); [foot(Q+z,.2) for z in (1.5,1.9)]; put(L.beep(620,.1,False),Q+6.35,.10); put(NZ(.35,900,3500,6),Q+6.45,.10)
+    Q=N('HB'); amb(Q,Q+7.17,.17,120,1400,.15); hum(Q,Q+5.1,.05,72); strike(Q+.55,1.); [zap(.35,.12,Q+z,60) for z in (1.4,2.2,3.,3.8)]; [ding(Q+1.1+z*.092,.035,900+z*45,-.6+z*.05,.3) for z in range(26)]; put(L.riser(1.5,120,7000),Q+3.65,.45,width=1); put(L.impact(2.,46,.7,1.),Q+5.15,.8,rev=.5); put(L.whoosh(1.7,200,6500,.1,1.8),Q+5.12,.95,np.linspace(-.3,.8,6),rev=.4,width=1)
+    for s,d in dict(IA=4.96,IB=4.04,IC=4.63,ID=1.54,IE=3.67).items(): amb(N(s),N(s)+d,.05,120,600); [put(NZ(.05,1500,5000,60),N(s)+z,.05,-.6,rev=.2) for z in rng.uniform(0,d-.1,int(d*2.5))]                   # the stove
+    Q=N('IA'); put(L.latch(.4),Q+.40,.3,.3); put(L.creak(.6,240,1500),Q+.45,.28,.3); [foot(Q+z,.28,.2-z*.1,0) for z in (.95,1.4,1.85)]; knock(Q+2.4,.12,260); clink(Q+2.45,.16,2300); cloth(Q+3.1); y=L.norm(L.bp(L.noise(1.1),700,2500)); t_=L.tt(1.1); put(y*(.6+.4*np.sin(2*np.pi*13*t_))*L.env(len(y),.2,.3),Q+3.3,.05)
+    clink(N('IB')+1.4,.12,2200); clink(N('IC')+.4,.10,2500); zap(1.1,.10,N('IC')+2.6,35,.4); zap(1.6,.09,N('IE')+1.2,35,.3); ring(N('IE')+1.3,N('IE')+3.5,.012,1320)
+    for s,d in dict(DA=4.54,DB=3.04,DC=5.08,DD=2.38,DE=5.12).items(): amb(N(s),N(s)+d,.045,200,1200,.05); hum(N(s),N(s)+d,.012,120)
+    Q=N('DA'); [put(NZ(.02,2500,7000,220),Q+z,.08,.5) for z in np.arange(.3,4.4,.5)]; paper(Q+1.1,.16,.3); knock(Q+3.55,.25,600,.3,60); Q=N('DB'); knock(Q+.35,.3,700,.2,60); [put(L.beep(990,.07,False),Q+z,.10,.2) for z in (.75,)]; t_=L.tt(2.2); put(np.sin(2*np.pi*990*t_)*L.env(len(t_),.01,.1),Q+.82,.045,.2)
+    Q=N('DC'); t_=L.tt(.76); put(np.sin(2*np.pi*990*t_)*L.env(len(t_),.01,.01),Q,.045,.2); knock(Q+.78,.75,240,.2,18); clink(Q+.79,.25,900,.2); put(NZ(.35,800,6000,8),Q+.80,.25); Q=N('DD'); knock(Q+.62,.4,800,.2,60); zap(.12,.2,Q+.62,60)
+    Q=N('DE'); put(L.pencil(1.5,9),Q+.35,.32,.2); knock(Q+1.92,.2,500,.2,60); paper(Q+2.4,.25,.2)
+    for s,d in dict(PA=7.87,PB=5.5,PC=2.0,PD=5.29,PE=2.08).items(): amb(N(s),N(s)+d,.04,150,900); y=np.asarray(L.babble(d,7,dist_lp=700)); y=y.mean(1) if y.ndim>1 else y; put(L.norm(y)*L.env(len(y),.1,.1),N(s),.022,.4,rev=.4,width=1)
+    Q=N('PA'); ring(Q+.6,Q+2.4,.010,1320); zap(1.5,.10,Q+.7,30); zap(2.2,.30,Q+3.8,70); [ding(Q+z,.02,600,.2,.2) for z in (4.1,4.5)]; Q=N('PB'); [foot(Q+.35+z*.24,.30,.5-z*.07) for z in range(9)]; foot(Q+2.70,.42,-.2,0); foot(Q+2.98,.35,-.25,0); zap(.5,.22,Q+2.6,70); cloth(Q+2.65,.25)
+    Q=N('PC'); [put(NZ(.16,400,2600,20),Q+z,.26,rev=.15) for z in (.30,.56)]; Q=N('PD'); clink(Q+2.75,.22,1900); knock(Q+2.76,.2,300); [foot(Q+3.6+z*.4,.18,.2+z*.1) for z in range(4)]; Q=N('PE'); [foot(Q+.1+z*.42,.32,-.1-.1*z,0) for z in range(5)]
+    for s,d in dict(LA=1.67,LB=6.33,LC=2.2,LD=3.04,LE=4.12,LF=3.38,LG=2.08,LH=10.88,LI=3.42,LJ=8.9,LK=5.2,LL=3.46,LM=3.54,LN=6.7,LO=4.38,LP=7.7,LQ=5.2).items():
+        if s in N.__globals__['ST'] or ('ch2',s) in ST: amb(N(s),N(s)+d,.05 if s!='LA' else .12,120,600)
+    Q=N('LA'); amb(Q,Q+1.67,.12,200,1200); Q=N('LB'); foot(Q+.9,.15); knock(Q+2.2,.10,900,.0,60); clink(Q+2.2,.10,3000); zap(.9,.12,Q+5.3,45); Q=N('LC'); ring(Q+.35,Q+1.05,.03,1760); put(L.riser(.7,300,8000),Q+.35,.22); pop(Q+1.05,.8); [clink(Q+1.4+z*.17,.06,3000+300*z,(-1)**z*.4) for z in range(4)]
+    Q=N('LD'); knock(Q+.55,.8,95,0,13); [clink(Q+.56+z*.05,.09,2700+z*180,(-1)**z*.3) for z in range(7)]; clink(Q+1.95,.12,3100); Q=N('LE'); amb(Q,Q+4.1,.09,250,1800,.6); [zap(.3,.10,Q+z,50) for z in (.8,1.3,1.8,2.2)]; ring(Q+2.4,Q+4.1,.014,1320); Q=N('LF'); ring(Q,Q+3.37,.014,1320); put(L.crickets(3.3) if np.asarray(L.crickets(.5)).ndim==1 else np.asarray(L.crickets(3.3)),Q,.03)
+    Q=N('LG'); ring(Q+.2,Q+1.9,.03,1568); zap(1.6,.25,Q+.35,80); pop(Q+1.55,.4) if 0 else None; Q=N('LH'); [paper(Q+z,.24,.1*(-1)**i) for i,z in enumerate((.1,1.9,4.2,6.6,8.0))]; [knock(Q+z+.12,.07,420,0,60) for z in (.1,1.9,4.2)]
+    Q=N('LI'); put(L.pencil(1.0,7),Q+.05,.16); paper(Q+1.35,.2); put(L.norm(L.thump(.35,120,13,.5)+.5*NZ(.35,300,1800,8)),Q+2.35,.40); Q=N('LJ'); [put(NZ(.02,2200,7000,220),Q+z,.07,.5) for z in np.arange(.2,8.8,.5)]; clink(Q+8.1,.08,2300); clink(N('LK')+3.6,.14,2300,.4)
+    Q=N('LL'); put(L.whoosh(.35,300,1800,.8),Q+1.65,.12); put(L.glass_shatter(1.2,90),Q+2.04,.75,.2,rev=.35,width=1); knock(Q+2.04,.4,300); Q=N('LM'); put(L.creak(.3,300,1500),Q+1.1,.10); clink(Q+1.55,.07,2600); paper(Q+2.2,.10); ring(Q,Q+3.5,.010,1320); put(L.crickets(3.4),Q,.025)
+    Q=N('LN'); ring(Q,Q+6.65,.008,1320); put(L.norm(L.bp(L.noise(1.0),900,3000)*L.env(int(SR*1.),.3,.3)),Q+1.4,.05); put(L.tension_hit(2.,48),Q+4.35,.55,rev=.4); Q=N('LO'); put(L.bird(.35),Q+.3,.07,-.6,rev=.5); [clink(Q+z,.10,1900+z*100,(-1)**int(z)*.4) for z in (.5,1.2,1.75,2.6,3.3)]
+    Q=N('LP'); cloth(Q+.7,.3); knock(Q+1.1,.25,130); put(L.ratchet(.35,30,70),Q+1.6,.08); foot(Q+3.6,.2); foot(Q+4.,.2); Q=N('LQ'); cloth(Q+1.1,.14); put(L.bird(.35),Q+3.4,.06,.5,rev=.5)
+    Q0,Q1=N('SA'),N('RA'); hum(Q0,Q1,.010,120); amb(Q0,Q1,.035,250,1500); put(L.impact(1.2,52,.6,.6),Q0+.02,.45,rev=.35); [put(NZ(.22,700,2600,9),Q0+z,.10) for z in (.15,.5,.85,1.2)]; [knock(Q0+z*.05,.08,900,0,90) for z in range(16)]        # the shop
+    Q=N('SB'); zap(1.1,.30,Q+.45,60); put(L.norm(L.hp(L.noise(1.),3000)),Q+1.2,.05); ding(Q+1.55,.16,2093); put(NZ(.1,500,3000,35),Q+1.55,.25)
+    Q=N('SC'); [(knock(Q+z,.20,300),zap(.35,.25,Q+z+.7,80),ding(Q+z+1.15,.13,1568+200*i),knock(Q+z+1.12,.18,600,0,50)) for i,z in enumerate((.1,2.1,4.1))]; put(L.latch(.5),Q+5.6,.35,.4); ding(Q+5.65,.22,2349,.4); Q=N('SD'); [foot(Q+z,.12,.1) for z in (1.0,1.35)]; cloth(Q+1.6,.12); put(L.pencil(1.5,10),Q+2.5,.26,.1); Q=N('SE'); put(L.pencil(1.2,8),Q+.3,.22,.1); put(L.norm(NZ(.1,500,2500,40)),Q+1.8,.22)
+    Q=N('SF'); put(L.swish(.2,3000),Q+.3,.2); ding(Q+.62,.09,3136); Q=N('SG'); [paper(Q+z,.24,-.2) for z in (.4,1.1,3.0)]; [clink(Q+z,.10,2600+z*60,.3) for z in (3.95,4.15,4.4)]; put(L.latch(.3),Q+4.9,.15,.3); Q=N('SI'); paper(Q+.2,.28); put(L.impact(.8,70,.4,.5),Q+1.75,.3); hum(Q+1.6,Q+3.5,.02,100)
+    Q=N('SJ'); ding(Q+.62,.24,2093,-.4); ding(Q+.78,.18,2637,-.4); put(L.creak(.4,300,1500),Q+.6,.08,-.4); [foot(Q+z,.24,-.4+.12*z,0) for z in (.9,1.35,1.8,2.25,2.7)]; knock(Q+3.5,.3,280); clink(Q+3.52,.10,1300); hum(Q+2.5,Q+8.8,.018,150); clink(N('SK')+.5,.12,1500); Q=N('SL'); put(L.creak(.9,200,900),Q+2.35,.22,rev=.3,width=1); ring(Q+2.3,Q+4.7,.022,988); zap(1.9,.12,Q+2.5,45); [clink(Q+2.4+z*.12,.05,1800+z*150,-.6+.15*z) for z in range(9)]
+    Q=N('SM'); [put(NZ(.16,400,2600,20),Q+z,.22) for z in (.1,)]; put(L.pencil(.7,5),Q+.85,.24,.2)
+    for s,d in dict(RA=3.3,RB=2.8,RC=4.25,RD=2.46,RE=3.5,RF=2.5,RG=2.58,VA=2.75,VB=2.21,VC=2.12,VD=1.92,VE=5.7,VF=4.12,VG=1.54).items(): amb(N(s),N(s)+d,.075,140,900,.3); amb(N(s),N(s)+d,.05,60,240,.1)
+    Q=N('RA'); put(L.creak(.35,240,1500),Q+.1,.25,-.3); put(L.latch(.4),Q+.15,.2,-.3); [foot(Q+z,.28,-.3+z*.1,0) for z in (.5,.95,1.4,1.85,2.3)]; [put(NZ(.02,2200,7000,220),Q+z,.14) for z in (2.3,2.8)]; Q=N('RB'); [put(NZ(.02,2200,7000,220),Q+z,.18) for z in (0.03,.4)]; strike(Q+.62,1.); zap(.8,.2,Q+1.6,45); put(L.metal(180,2.,.5,.7),Q+.7,.3,rev=.5)
+    cloth(N('RC')+.1,.2); put(L.creak(.3,200,900),N('RC')+.15,.14); zap(.6,.08,N('RD')+1.1,40); Q=N('RF'); zap(.7,.10,Q+.2,40); put(L.sparkle(1.4,2200,7),Q+1.05,.16,rev=.6); put(L.whoosh(1.4,900,4500,.3),Q+1.05,.12,np.linspace(0,.7,5)); Q=N('RG'); [foot(Q+.75+z*.3,.28,.1*z,0) for z in range(5)]; put(L.latch(.4),Q+2.35,.25,.4)
+    for s,d in dict(MA=4.8,MB=4.7,MC=3.92,MD=3.88,ME=3.33,MF=3.33,MG=2.96,MH=1.79,MI=3.1).items():
+        amb(N(s),N(s)+d,.05,150,1100); y=np.asarray(L.babble(d,9,dist_lp=1500)); y=y.mean(1) if y.ndim>1 else y; s!='MH' and put(L.norm(y)*L.env(len(y),.1,.1),N(s),.03,-.3,rev=.4,width=1); s in('MA','MB','MC','MD') and [clink(N(s)+z,.07,rng.uniform(420,700),rng.uniform(-.7,.7)) for z in rng.uniform(.2,d-.4,3)]
+    Q=N('MA'); put(L.latch(.3),Q+2.05,.25); [put(L.ratchet(.2,40,70),Q+z,.08) for z in (.4,.9,1.4)]; y=L.norm(L.bp(signal.sawtooth(2*np.pi*np.cumsum(np.linspace(140,330,int(SR*1.4)))/SR)+.6*L.noise(1.4)[:int(SR*1.4)],200,3500)); put(y*L.env(len(y),.12,.05),Q+3.15,.16); Q=N('MB'); [foot(Q+z,.42,.3-.2*z,0) for z in (.3,.85)]; put(L.thump(.3,75,12,.6),Q+1.4,.35); Q=N('MC'); clink(Q+.3,.2,300); paper(Q+2.45,.24); knock(Q+2.8,.25,200)
+    cloth(N('MD')+.4,.25); put(L.creak(.5,150,700),N('MD')+1.0,.12); Q=N('ME'); put(L.creak(1.3,200,1100),Q+.5,.26); put(L.riser(1.2,120,2600),Q+.5,.20); [put(L.ratchet(.5,14,40),Q+z,.14) for z in (.6,1.2)]; ding(Q+1.79,.28,784); put(L.metal(520,.8,.6,1.),Q+1.8,.2); [put(L.beep(f,.22),Q+2.0+i*.24,.06) for i,f in enumerate((392,370,349,311))]
+    laugh(N('MF')+.05,3.2,.34); laugh(N('MG'),1.5,.12); put(L.shutter(.18),N('MF')+1.75,.3,.2); put(L.beep(1400,.06,False),N('MF')+1.72,.08); put(L.tension_hit(1.7,55),N('MH')+.05,.40,rev=.4); hum(N('MH'),N('MH')+1.79,.02,60); put(L.stinger(1.0,440),N('MI')+.1,.0) 
+    Q=N('VA'); [foot(Q+z,.26,-.3) for z in (.1,.62,1.14,1.66,2.2)]; Q=N('VB'); paper(Q+.4,.55,.2,.45); put(L.whoosh(.3,600,4000,.6),Q+.35,.25); laugh(Q+.9,1.2,.13); Q=N('VC'); [put(L.beep(1318+80*i,.08,False),Q+z,.09,(-1)**i*.7,rev=.3) for i,z in enumerate((.1,.16,.24,.31,.42,.55))]; hum(Q+.1,Q+.72,.05,100); put(L.riser(.62,200,8000),Q+.1,.4,width=1); zap(1.3,.6,Q+.70,110); put(L.impact(1.8,40,.8,.9),Q+.72,.7,rev=.4); hum(Q+.7,Q+2.1,.10,100); y=L.norm(L.lp(L.brown(1.1),300))*(.6+.4*np.sin(2*np.pi*14*L.tt(1.1)))[:int(SR*1.1)]; put(y*L.env(len(y),.05,.3),Q+1.0,.45,.6); [put(L.beep(620,.22),Q+1.0+z,.05,.6) for z in (0,.4,.8)]
+    Q=N('VD'); hum(Q,Q+1.9,.09,100); zap(.6,.4,Q,90); [heart(Q+z,.5) for z in (.5,1.35)]; Q=N('VE'); [(heart(Q+z,.42-.05*z),ding(Q+z,.10,1320*(1 if i<3 else .75),0,1.4)) for i,z in enumerate((.72,1.6,2.25,3.4,4.5))]; [ring(Q+z,Q+z+1.2,.012,1320) for z in (.72,1.6,2.25)]
+    Q=N('VF'); put(L.bird(.35),Q+.5,.06,.6,rev=.5); [put(NZ(.8,2500,8000,4),Q+z,.05,p) for z,p in ((.9,-.2),(1.6,.3),(2.5,0))]; cloth(Q+2.8,.12); put(L.pencil(.9,7),N('VG')+.1,.30,.15); knock(N('VG')+1.25,.22,900,.1,60)
+    out=B.render(1.3,.40,.02,None)
+    for n,t0 in (('cold',None),('ch1',ST[('ch1','A')])):
+        x,_=sf.read('st_%s_s.wav'%n); x=x*.95
+        if n=='cold': i=int(5.75*SR); f=int(.06*SR); p=x[:i+f].copy(); p[-f:]*=np.linspace(1,0,f)[:,None]; out[:len(p)]+=p; r=x[i:].copy(); r[:f//4]*=np.linspace(0,1,f//4)[:,None]; o=int(round(ST[('cold2','B')]*SR)); m=min(len(r),len(out)-o); out[o:o+m]+=r[:m]
+        else: o=int(round(t0*SR)); out[o:o+len(x)]+=x
+    sf.write('sfx.wav',out.astype('f4'),SR,subtype='FLOAT'); print('sfx',abs(out).max())
