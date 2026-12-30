@@ -1,7 +1,7 @@
 # sound effects and one continuous score for the first half, on the film's own clock
 import sys,json,numpy as np,soundfile as sf; sys.path.insert(0,'/root/w/proj/audio'); import sfxlib as L; from sfxlib import SR; from scipy import signal
 J=json.load(open('edl.json')); DUR=J['T']/24; ST={(a,b):t for a,b,c,t in J['ST']}; N=lambda s:ST[('ch2',s)]; rng=np.random.default_rng(8); B=L.Bus(DUR); put=B.put; W=sys.argv[1]
-_l=L.latch; L.latch=lambda d=.6:_l(max(d,.6))[:int(d*SR)]*np.linspace(1,0,int(d*SR))**.3
+_b=L.bird; L.bird=lambda d=.35:_b(d+.2); _l=L.latch; L.latch=lambda d=.6:_l(max(d,.6))[:int(d*SR)]*np.linspace(1,0,int(d*SR))**.3
 _s=open('/root/w/proj/demo/audio.py').read(); exec(_s[_s.index('def step(g'):_s.index('w=np.stack(')]); hz=lambda m:440*2**((m-69)/12)
 NZ=lambda d,lo,hi,k: L.norm(L.bp(L.noise(d),lo,hi)*L.edecay(d,k))
 def amb(t0,t1,g,lo=160,hi=800,w=.3,rev=.05):
